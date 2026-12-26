@@ -1,0 +1,18 @@
+# Only what the build needs. Anything new has to be added here on purpose, so a
+# database dump, key or local configuration cannot end up in an image layer.
+*
+!package.json
+!package-lock.json
+!prisma.config.mjs
+!prisma/schema.prisma
+!next.config.mjs
+!postcss.config.mjs
+!jsconfig.json
+!src
+!public
+**/.env*
+**/.DS_Store
+**/*.dump*
+**/*.key
+**/*.pem
+**/*.test.js

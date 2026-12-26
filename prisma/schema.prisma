@@ -1,0 +1,329 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Authentication (core tables required by Better Auth and its passkey plugin)
+//
+// `userId` is mapped to `idUser` in src/lib/auth.js. The remaining names are
+// Better Auth's own; `accountId` and `providerId` are external identifiers, not
+// foreign keys.
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  sessions        Session[]
+  accounts        Account[]
+  passkeys        Passkey[]
+  setupCredential SetupCredential?
+  preferences     UserPreferences?
+
+  sports      Sport[]
+  exercises   Exercise[]
+  locations   Location[]
+  devices     Device[]
+  activities  Activity[]
+  submissions Submission[]
+}
+
+model Session {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  idUser    String   @db.Uuid
+  token     String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [idUser], references: [id], onDelete: Cascade)
+
+  @@index([idUser])
+}
+
+/// Required by Better Auth's core schema. Always empty with passkey-only sign-in.
+model Account {
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  idUser                String    @db.Uuid
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [idUser], references: [id], onDelete: Cascade)
+
+  @@index([idUser])
+}
+
+/// Short-lived WebAuthn challenges.
+model Verification {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+}
+
+model Passkey {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  idUser       String    @db.Uuid
+  name         String?
+  publicKey    String
+  credentialID String    @unique
+  counter      Int
+  deviceType   String
+  backedUp     Boolean
+  transports   String?
+  aaguid       String?
+  createdAt    DateTime? @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [idUser], references: [id], onDelete: Cascade)
+
+  @@index([idUser])
+}
+
+/// Single-use credential that authorizes registering a passkey without a
+/// session. Issued by the local admin command and deleted when it is consumed.
+model SetupCredential {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  idUser    String   @unique @db.Uuid
+  tokenHash String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [idUser], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------
+// Preferences
+// ---------------------------------------------------------------------------
+
+enum MeasurementSystem {
+  METRIC
+  IMPERIAL
+}
+
+enum DateFormat {
+  DMY_DOT
+  DMY_SLASH
+  MDY_SLASH
+  YMD_DASH
+}
+
+enum TimeFormat {
+  H24
+  H12
+}
+
+model UserPreferences {
+  id                String            @id @default(uuid(7)) @db.Uuid
+  idUser            String            @unique @db.Uuid
+  measurementSystem MeasurementSystem @default(METRIC)
+  dateFormat        DateFormat        @default(DMY_DOT)
+  timeFormat        TimeFormat        @default(H24)
+  createdAt         DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [idUser], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------
+// Fitness catalog
+//
+// `slug` is the stable reference used by JSON imports. Catalog rows that are
+// referenced by an activity cannot be deleted (onDelete: Restrict).
+//
+// References between fitness tables include idUser, so the database itself
+// rejects an activity that points at another user's data.
+// ---------------------------------------------------------------------------
+
+model Sport {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  idUser        String   @db.Uuid
+  name          String
+  slug          String
+  /// What activities of this sport can record. Independent of the slug.
+  usesDistance  Boolean  @default(true)
+  usesExercises Boolean  @default(true)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  user       User       @relation(fields: [idUser], references: [id], onDelete: Restrict)
+  activities Activity[]
+
+  @@unique([idUser, slug])
+  @@unique([id, idUser])
+}
+
+model Exercise {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  idUser    String   @db.Uuid
+  name      String
+  slug      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  user              User               @relation(fields: [idUser], references: [id], onDelete: Restrict)
+  activityExercises ActivityExercise[]
+
+  @@unique([idUser, slug])
+  @@unique([id, idUser])
+}
+
+model Location {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  idUser    String   @db.Uuid
+  name      String
+  slug      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  user       User       @relation(fields: [idUser], references: [id], onDelete: Restrict)
+  activities Activity[]
+
+  @@unique([idUser, slug])
+  @@unique([id, idUser])
+}
+
+model Device {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  idUser       String   @db.Uuid
+  name         String
+  slug         String
+  manufacturer String?
+  model        String?
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  user       User                @relation(fields: [idUser], references: [id], onDelete: Restrict)
+  recordings ActivityRecording[]
+
+  @@unique([idUser, slug])
+  @@unique([id, idUser])
+}
+
+// ---------------------------------------------------------------------------
+// Fitness activities
+//
+// Canonical units: kilograms, metres, seconds, beats per minute, kilocalories.
+//
+// The initial migration adds CHECK constraints for value ranges, time order and
+// the timezone, which Prisma cannot express here.
+// ---------------------------------------------------------------------------
+
+model Activity {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  idUser     String    @db.Uuid
+  idSport    String    @db.Uuid
+  idLocation String?   @db.Uuid
+  name       String?
+  /// Local calendar date at the place of the activity.
+  date       DateTime  @db.Date
+  startedAt  DateTime? @db.Timestamptz(3)
+  endedAt    DateTime? @db.Timestamptz(3)
+  /// IANA timezone. Always present when any timestamp is present.
+  timezone   String?
+  duration   Int?
+  distance   Decimal?  @db.Decimal(10, 2)
+  notes      String?
+  /// Increases with every edit, so that an edit of an older version is refused.
+  revision   Int       @default(1)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+
+  user       User                @relation(fields: [idUser], references: [id], onDelete: Restrict)
+  sport      Sport               @relation(fields: [idSport, idUser], references: [id, idUser], onDelete: Restrict)
+  location   Location?           @relation(fields: [idLocation, idUser], references: [id, idUser], onDelete: Restrict)
+  exercises  ActivityExercise[]
+  recordings ActivityRecording[]
+
+  @@unique([id, idUser])
+  @@index([idUser, date(sort: Desc)])
+  @@index([idSport])
+  @@index([idLocation])
+}
+
+model ActivityExercise {
+  id         String  @id @default(uuid(7)) @db.Uuid
+  idUser     String  @db.Uuid
+  idActivity String  @db.Uuid
+  idExercise String  @db.Uuid
+  position   Int
+  notes      String?
+
+  activity Activity              @relation(fields: [idActivity, idUser], references: [id, idUser], onDelete: Cascade)
+  exercise Exercise              @relation(fields: [idExercise, idUser], references: [id, idUser], onDelete: Restrict)
+  sets     ActivityExerciseSet[]
+
+  @@unique([idActivity, position])
+  @@index([idExercise])
+}
+
+model ActivityExerciseSet {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  idActivityExercise String   @db.Uuid
+  position           Int
+  reps               Int
+  /// Null means no external or unknown weight; zero is an explicit zero.
+  weight             Decimal? @db.Decimal(8, 4)
+
+  activityExercise ActivityExercise @relation(fields: [idActivityExercise], references: [id], onDelete: Cascade)
+
+  @@unique([idActivityExercise, position])
+}
+
+model ActivityRecording {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  idUser           String    @db.Uuid
+  idActivity       String    @db.Uuid
+  idDevice         String    @db.Uuid
+  startedAt        DateTime? @db.Timestamptz(3)
+  endedAt          DateTime? @db.Timestamptz(3)
+  duration         Int?
+  calories         Int?
+  averageHeartRate Int?
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+
+  activity Activity @relation(fields: [idActivity, idUser], references: [id, idUser], onDelete: Cascade)
+  device   Device   @relation(fields: [idDevice, idUser], references: [id, idUser], onDelete: Restrict)
+
+  @@index([idActivity])
+  @@index([idDevice])
+}
+
+/// A completed "new activity" form or import, written in the same transaction as
+/// its activities. It outlives them, so a repeated request is recognised even
+/// after the activities were edited or deleted.
+model Submission {
+  /// Chosen by the browser when the form or the import preview opens.
+  id          String   @db.Uuid
+  idUser      String   @db.Uuid
+  contentHash String
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [idUser], references: [id], onDelete: Restrict)
+
+  @@id([idUser, id])
+}

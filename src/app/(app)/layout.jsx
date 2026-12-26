@@ -1,0 +1,23 @@
+import { AppSidebar } from "@/components/app-sidebar";
+import { Logo } from "@/components/logo";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { requireUser } from "@/lib/session";
+
+export default async function AppLayout({ children }) {
+  const user = await requireUser();
+  return (
+    <SidebarProvider>
+      <AppSidebar userName={user.name} />
+      <SidebarInset className="min-w-0">
+        <div className="flex h-12 items-center gap-2 border-b px-3 md:hidden">
+          <SidebarTrigger />
+          <Logo className="size-5" />
+          <span className="font-semibold">Obelisk</span>
+        </div>
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-8">
+          {children}
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}

@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import {
+  formatDate,
+  formatDuration,
+  formatTime,
+  parseDate,
+  parseTime,
+} from "@/lib/datetime";
+
+test("dates round-trip in every format", () => {
+  for (const format of ["DMY_DOT", "DMY_SLASH", "MDY_SLASH", "YMD_DASH"]) {
+    assert.equal(parseDate(formatDate("2026-03-09", format), format), "2026-03-09");
+  }
+  assert.equal(formatDate("2026-12-26", "DMY_DOT"), "26.12.2026");
+  assert.equal(parseDate("6.1.2026.", "DMY_DOT"), "2026-01-06");
+});
+
+test("rejects text that is not a real date", () => {
+  assert.equal(parseDate("31.02.2026", "DMY_DOT"), null);
+  assert.equal(parseDate("12/26/2026", "DMY_SLASH"), null);
+  assert.equal(parseDate("26.12.26", "DMY_DOT"), null);
+  assert.equal(parseDate("today", "DMY_DOT"), null);
+});
+
+test("times round-trip in both formats", () => {
+  for (const time of ["00:00", "00:05", "11:59", "12:00", "18:30:15", "23:59"]) {
+    assert.equal(parseTime(formatTime(time, "H12")), time);
+    assert.equal(parseTime(formatTime(time, "H24")), time);
+  }
+  assert.equal(formatTime("00:05", "H12"), "12:05 AM");
+  assert.equal(parseTime("6:30pm"), "18:30");
+  assert.equal(parseTime("13:00 PM"), null);
+  assert.equal(parseTime("24:00"), null);
+});
+
+test("formats durations", () => {
+  assert.equal(formatDuration(1800), "30:00");
+  assert.equal(formatDuration(3750), "1:02:30");
+  assert.equal(formatDuration(45), "0:45");
+});
