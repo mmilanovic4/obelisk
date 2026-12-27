@@ -53,6 +53,12 @@ function createAuth(client, onVerified = () => {}) {
       freshAge: REAUTHENTICATION_SECONDS,
     },
     account: { fields: { userId: "idUser" } },
+    user: {
+      additionalFields: {
+        firstName: { type: "string", input: false },
+        lastName: { type: "string", input: false },
+      },
+    },
     hooks: {
       // The plugin only enforces a recent sign-in when registration always
       // requires a session, and ours must also work for the setup credential.

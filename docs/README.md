@@ -15,7 +15,7 @@ PostgreSQL on Neon, Better Auth, Zod and Docker.
 | Path | Contents |
 | --- | --- |
 | `src/app` | Routes |
-| `src/features` | Fitness, preferences and security: queries, server actions and components |
+| `src/features` | Fitness, profile, preferences and security: queries, server actions and components |
 | `src/lib` | Authentication, database, units, dates |
 | `src/components` | Shared components; `ui` holds the shadcn/ui ones |
 | `src/app/fonts` | Geist and JetBrains Mono from their official releases, with their licences |

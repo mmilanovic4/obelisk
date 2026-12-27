@@ -107,7 +107,8 @@ test("recovery revokes everything and replaces the setup link", async () => {
 
 test("recovery changes nothing when the account is ambiguous", async () => {
   await addPasskey();
-  await db.user.create({ data: { name: "Other", email: "other@example.com" } });
+  const other = { name: "Other", firstName: "Other", lastName: "" };
+  await db.user.create({ data: { ...other, email: "other@example.com" } });
   await assert.rejects(account.issueSetupLink({ revokePasskeys: true }), /More than one/);
   assert.equal(await db.passkey.count(), 1);
 });

@@ -8,6 +8,7 @@ export default function SettingsLayout({ children }) {
       <TabNav
         label="Settings"
         tabs={[
+          { href: "/settings/profile", label: "Profile" },
           { href: "/settings/preferences", label: "Preferences" },
           { href: "/settings/security", label: "Security" },
         ]}

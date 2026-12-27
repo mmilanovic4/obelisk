@@ -28,8 +28,16 @@ before(async () => {
 after(() => drop());
 
 const addUser = async () =>
-  (await db.user.create({ data: { name: "Test", email: `${randomUUID()}@example.com` } }))
-    .id;
+  (
+    await db.user.create({
+      data: {
+        name: "Test",
+        firstName: "Test",
+        lastName: "",
+        email: `${randomUUID()}@example.com`,
+      },
+    })
+  ).id;
 const addSport = (name, slug, uses = {}) =>
   catalog.saveEntry(idUser, "sports", null, { name, slug, ...uses });
 

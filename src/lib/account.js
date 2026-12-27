@@ -25,9 +25,15 @@ export async function createInitialUser(input) {
     if (await tx.user.count()) {
       throw new Error("An account already exists. Use setup-link instead.");
     }
+    // Split like in the migration that added both names. Settings can correct it.
+    const [firstName, ...rest] = parsed.data.name.split(/\s+/);
+    const lastName = rest.join(" ");
     const user = await tx.user.create({
       data: {
-        ...parsed.data,
+        name: `${firstName} ${lastName}`.trim(),
+        firstName,
+        lastName,
+        email: parsed.data.email,
         preferences: { create: {} },
         sports: { create: INITIAL_SPORTS },
       },

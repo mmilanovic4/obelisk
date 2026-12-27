@@ -14,6 +14,9 @@ export const getCurrentUser = cache(async () => {
     id: session.user.id,
     idSession: session.session.id,
     name: session.user.name,
+    firstName: session.user.firstName,
+    lastName: session.user.lastName,
+    email: session.user.email,
     /** For how long this sign-in still allows passkeys to be added or removed. */
     canManagePasskeysFor: Math.max(
       0,

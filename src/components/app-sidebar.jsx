@@ -36,12 +36,6 @@ const SETTINGS_LINK = {
   icon: SettingsIcon,
 };
 
-function getInitials(name) {
-  const words = name.trim().split(/\s+/);
-  const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words;
-  return letters.map((word) => [...word][0]?.toUpperCase()).join("");
-}
-
 function NavLink({ href, label, icon: Icon }) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
@@ -67,7 +61,7 @@ function NavLink({ href, label, icon: Icon }) {
   );
 }
 
-export function AppSidebar({ userName }) {
+export function AppSidebar({ userName, initials }) {
   const router = useRouter();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -122,7 +116,7 @@ export function AppSidebar({ userName }) {
             aria-hidden="true"
             className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-medium text-sidebar-accent-foreground"
           >
-            {getInitials(userName)}
+            {initials}
           </span>
           <span className="min-w-0 flex-1 truncate text-sm">{userName}</span>
           <Tooltip>
