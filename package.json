@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "A self-hosted dashboard for managing personal data across life domains.",
+  "description": "A personal dashboard for managing data across life domains.",
   "engines": {
     "node": ">=26"
   },
