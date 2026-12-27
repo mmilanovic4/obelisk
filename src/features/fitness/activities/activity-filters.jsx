@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import { DateInput } from "@/components/date-input";
 import { PendingButton } from "@/components/pending-button";
@@ -11,37 +11,73 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 
-import { MAX_SEARCH_LENGTH } from "@/features/fitness/activities/config";
+import {
+  MAX_SEARCH_LENGTH,
+  PERIODS,
+  TIMEZONE_COOKIE,
+} from "@/features/fitness/activities/config";
+import { activitiesHref } from "@/features/fitness/activities/href";
 import { formatDate, parseDate } from "@/lib/datetime";
+import { cn } from "@/lib/utils";
 
-export function ActivityFiltersForm({ filters, sports, dateFormat }) {
+const CUSTOM = "custom";
+
+/** Tells the server which day it is here. Returns the timezone. */
+function sendTimezone() {
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  document.cookie = `${TIMEZONE_COOKIE}=${encodeURIComponent(timeZone)}; path=/; max-age=31536000; samesite=lax`;
+  return timeZone;
+}
+
+/** `timezone` is the one the server used for this page. */
+export function ActivityFiltersForm({
+  filters,
+  isFiltered,
+  timezone,
+  sports,
+  dateFormat,
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [values, setValues] = useState({
     q: filters.q ?? "",
     sport: filters.sport ?? "",
+    period: filters.period ?? (filters.from || filters.to ? CUSTOM : ""),
     from: filters.from ? formatDate(filters.from, dateFormat) : "",
     to: filters.to ? formatDate(filters.to, dateFormat) : "",
   });
   const [invalid, setInvalid] = useState([]);
-  const isFiltered = !!(filters.q || filters.sport || filters.from || filters.to);
+  const { view, month, day } = filters;
+  // The calendar hides the period, but keeps it for the other views.
+  const isCalendar = view === "calendar";
+  const kept = isCalendar
+    ? { ...filters, q: undefined, sport: undefined, page: undefined }
+    : { view, month, day };
+  const isCustom = !isCalendar && values.period === CUSTOM;
+  const dependsOnToday = isCalendar || !!filters.period;
+
+  // The cookie is missing when a link is opened first, and outdated after a journey.
+  useEffect(() => {
+    if (dependsOnToday && sendTimezone() !== timezone) router.refresh();
+  }, [dependsOnToday, timezone, router]);
 
   function submit(event) {
     event.preventDefault();
-    const params = new URLSearchParams();
-    const { q, sport } = values;
-    if (q.trim()) params.set("q", q.trim());
-    if (sport) params.set("sport", sport);
+    const { q, sport, period } = values;
+    const next = { ...kept, q: q.trim(), sport };
+    if (!isCalendar && !isCustom) {
+      next.period = period;
+      if (period) sendTimezone();
+    }
     const bad = ["from", "to"].filter((key) => {
-      if (!values[key].trim()) return false;
-      const date = parseDate(values[key], dateFormat);
-      if (date) params.set(key, date);
-      return !date;
+      if (!isCustom || !values[key].trim()) return false;
+      next[key] = parseDate(values[key], dateFormat);
+      return !next[key];
     });
     setInvalid(bad);
     if (bad.length) return;
     startTransition(() => {
-      router.push(`/fitness/activities?${params}`);
+      router.push(activitiesHref(next));
     });
   }
 
@@ -49,9 +85,15 @@ export function ActivityFiltersForm({ filters, sports, dateFormat }) {
     <form
       role="search"
       onSubmit={submit}
-      className="grid grid-cols-2 items-start gap-3 lg:grid-cols-[2fr_1.5fr_1fr_1fr_auto]"
+      className={cn(
+        "grid grid-cols-2 items-start gap-3",
+        isCalendar
+          ? "lg:grid-cols-[2fr_1.5fr_auto]"
+          : // Both dates start a second row, so that they stay next to each other.
+            ["sm:grid-cols-3", !isCustom && "lg:grid-cols-[2fr_1.5fr_1.5fr_auto]"],
+      )}
     >
-      <Field className="col-span-2 sm:col-span-1">
+      <Field className="max-sm:col-span-2">
         <FieldLabel htmlFor="filter-q">Search</FieldLabel>
         <Input
           id="filter-q"
@@ -62,7 +104,7 @@ export function ActivityFiltersForm({ filters, sports, dateFormat }) {
           onChange={(event) => setValues({ ...values, q: event.target.value })}
         />
       </Field>
-      <Field className="col-span-2 sm:col-span-1">
+      <Field className={cn(isCalendar && "max-sm:col-span-2")}>
         <FieldLabel htmlFor="filter-sport">Sport</FieldLabel>
         <NativeSelect
           id="filter-sport"
@@ -78,28 +120,48 @@ export function ActivityFiltersForm({ filters, sports, dateFormat }) {
           ))}
         </NativeSelect>
       </Field>
-      {["from", "to"].map((key) => (
-        <Field key={key} data-invalid={invalid.includes(key)}>
-          <FieldLabel htmlFor={`filter-${key}`}>
-            {key === "from" ? "From" : "To"}
-          </FieldLabel>
-          <DateInput
-            id={`filter-${key}`}
-            format={dateFormat}
-            aria-invalid={invalid.includes(key)}
-            value={values[key]}
-            onChange={(value) => setValues({ ...values, [key]: value })}
-          />
-          {invalid.includes(key) && <FieldError>Not a valid date.</FieldError>}
+      {!isCalendar && (
+        <Field>
+          <FieldLabel htmlFor="filter-period">Period</FieldLabel>
+          <NativeSelect
+            id="filter-period"
+            className="w-full"
+            value={values.period}
+            onChange={(event) => setValues({ ...values, period: event.target.value })}
+          >
+            <NativeSelectOption value="">All time</NativeSelectOption>
+            {Object.entries(PERIODS).map(([period, label]) => (
+              <NativeSelectOption key={period} value={period}>
+                {label}
+              </NativeSelectOption>
+            ))}
+            <NativeSelectOption value={CUSTOM}>Custom range</NativeSelectOption>
+          </NativeSelect>
         </Field>
-      ))}
-      <div className="col-span-2 flex gap-2 lg:col-span-1 lg:pt-6.5">
+      )}
+      {isCustom &&
+        ["from", "to"].map((key) => (
+          <Field key={key} data-invalid={invalid.includes(key)}>
+            <FieldLabel htmlFor={`filter-${key}`}>
+              {key === "from" ? "From" : "To"}
+            </FieldLabel>
+            <DateInput
+              id={`filter-${key}`}
+              format={dateFormat}
+              aria-invalid={invalid.includes(key)}
+              value={values[key]}
+              onChange={(value) => setValues({ ...values, [key]: value })}
+            />
+            {invalid.includes(key) && <FieldError>Not a valid date.</FieldError>}
+          </Field>
+        ))}
+      <div className="col-span-full flex gap-2 lg:col-span-1 lg:pt-6.5">
         <PendingButton type="submit" variant="secondary" isPending={isPending}>
           Apply
         </PendingButton>
         {isFiltered && (
           <Button asChild variant="ghost">
-            <Link href="/fitness/activities">Clear filters</Link>
+            <Link href={activitiesHref(kept)}>Clear filters</Link>
           </Button>
         )}
       </div>

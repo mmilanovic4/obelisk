@@ -58,3 +58,10 @@ export function formatMeasurement(quantity, canonical, system) {
   }
   return `${toInput(quantity, canonical, system)} ${unitSymbol(quantity, system)}`;
 }
+
+/** Groups the digits from 10 000 on with a space, which no format reads as a decimal. */
+export function formatCalories(value) {
+  const digits = String(value);
+  const text = value < 10_000 ? digits : digits.replace(/\B(?=(\d{3})+$)/g, "\u00a0");
+  return `${text} kcal`;
+}

@@ -4,7 +4,9 @@ import { test } from "node:test";
 import {
   formatDate,
   formatDuration,
+  formatMonth,
   formatTime,
+  formatWeekday,
   parseDate,
   parseTime,
 } from "@/lib/datetime";
@@ -41,6 +43,13 @@ test("formats durations", () => {
   assert.equal(formatDuration(900), "15m");
   assert.equal(formatDuration(45), "45s");
   assert.equal(formatDuration(7200), "2h");
-  assert.equal(formatDuration(3605), "1h 5s");
+  assert.equal(formatDuration(5400), "1h 30m");
+  assert.equal(formatDuration(3605), "1h 0m 5s");
   assert.equal(formatDuration(0), "0s");
+});
+
+test("names weekdays and months in any server timezone", () => {
+  assert.equal(formatWeekday("2026-12-26"), "Sat");
+  assert.equal(formatWeekday("2024-02-29"), "Thu");
+  assert.equal(formatMonth("2026-12"), "December 2026");
 });

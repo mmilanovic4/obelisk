@@ -25,6 +25,20 @@ export function formatDate(iso, format) {
     .replace("DD", day);
 }
 
+const weekday = new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" });
+
+/** "2026-12-26" becomes "Sat". */
+export const formatWeekday = (iso) => weekday.format(new Date(iso));
+
+const month = new Intl.DateTimeFormat("en", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** "2026-12" becomes "December 2026". */
+export const formatMonth = (iso) => month.format(new Date(iso));
+
 /**
  * Accepts any common separator. Returns null when the text is not a real date
  * in the given order.
@@ -72,13 +86,17 @@ export function parseTime(text) {
   return [pad(hour), minute, ...(second ? [second] : [])].join(":");
 }
 
-/** 3810 becomes "1h 3m 30s" and 900 becomes "15m". */
+/**
+ * 3810 becomes "1h 3m 30s" and 900 becomes "15m". A zero stays only between two other
+ * units, as in "1h 0m 5s".
+ */
 export function formatDuration(seconds) {
   const parts = [
     [Math.floor(seconds / 3600), "h"],
     [Math.floor((seconds % 3600) / 60), "m"],
     [seconds % 60, "s"],
   ];
-  const text = parts.filter(([value]) => value).map(([value, unit]) => value + unit);
-  return text.join(" ") || "0s";
+  const isUsed = ([value]) => value > 0;
+  const used = parts.slice(parts.findIndex(isUsed), parts.findLastIndex(isUsed) + 1);
+  return used.map(([value, unit]) => value + unit).join(" ") || "0s";
 }

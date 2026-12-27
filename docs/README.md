@@ -198,6 +198,27 @@ Chrome with **Install**. It needs a connection. The service worker caches nothin
   changes. The Apple and maskable ones have no rounded corners, because the system cuts
   them. iOS keeps the old icon until the app is added again.
 
+## Activity totals
+
+The Activities page adds up all activities that match the filters, not only those on the
+current page. The Daily view does the same for each day.
+
+- **Duration and distance** are the activity's own values. Those of its recordings are
+  not used, because neither side is ever filled in from the other.
+- **Calories** come from the recordings. Several devices measure the same effort, so only
+  the device with the highest value counts. Several recordings of one device add up,
+  because a device records an activity in parts and not twice at the same time.
+- A value that was not recorded is left out. The cards show a dash if there is none at
+  all, and otherwise how many activities have one. Distance has no such note, because
+  many sports have none to record. A recorded `0` counts as a value.
+- **Days** are the dates stored with the activities, at the place where they happened.
+  A page of the Daily view holds whole days with about 25 activities.
+- **Calendar** shows one month, and the cards then add up that month. The search and the
+  sport filter apply to it. The period does not, but the other views get it back.
+- **Today** is the date in the browser's timezone, which the browser sends in the
+  `timezone` cookie. This week, month and year are the whole calendar periods around it.
+  Weeks start on Monday.
+
 ## JSON import
 
 [json-import.md](json-import.md) describes the format and is written to

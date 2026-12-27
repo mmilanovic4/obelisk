@@ -630,7 +630,7 @@ test("a deletion that waits for an edit finds the new version", async () => {
 test("a long search is never cut in the middle of a character", async () => {
   const search = async (q) => {
     const filters = queries.activityFiltersSchema.parse({ q });
-    return [filters.q, (await queries.listActivities(idUser, filters)).total];
+    return [filters.q, (await queries.listActivities(idUser, filters)).totals.count];
   };
   const text = "x".repeat(199);
   await activities.saveNewActivity(idUser, randomUUID(), input({ notes: text }));
@@ -644,4 +644,189 @@ test("a long search is never cut in the middle of a character", async () => {
   assert.deepEqual(await search(`${fits}x`), [fits, 0]);
   // Malformed text is still ignored, not repaired.
   assert.deepEqual(await search("x\uD83D"), [undefined, 2]);
+});
+
+const addDevice = (slug) =>
+  catalog.saveEntry(idUser, "devices", null, { name: slug, slug });
+const recording = (idDevice, calories) => ({
+  idDevice,
+  startTime: null,
+  endTime: null,
+  duration: null,
+  calories,
+  averageHeartRate: null,
+});
+const save = (values) => activities.saveNewActivity(idUser, randomUUID(), input(values));
+const list = (values = {}) =>
+  queries.listActivities(idUser, queries.activityFiltersSchema.parse(values));
+
+test("totals count the calories of several devices once", async () => {
+  const [watch, strap] = [await addDevice("watch"), await addDevice("strap")];
+  const recordings = (...items) => items.map((item) => recording(...item));
+  // Two devices measured the same activity.
+  await save({ recordings: recordings([watch, 300], [strap, 320]) });
+  // The watch recorded it in two parts.
+  await save({ recordings: recordings([watch, 100], [watch, 50], [strap, 120]) });
+  // One device did not measure calories, the other measured none.
+  await save({ recordings: recordings([watch, null], [strap, 0]) });
+  await save({ recordings: recordings([watch, null]) });
+  await save({});
+
+  const { totals } = await list();
+  assert.deepEqual(totals.calories, { sum: 470, known: 3 });
+  const { days } = await list({ view: "days" });
+  assert.equal(days[0].totals.calories, 470);
+});
+
+test("totals tell a missing value from a zero", async () => {
+  const watch = await addDevice("watch");
+  await save({ date: "2026-01-05", distance: null });
+  assert.deepEqual((await list()).totals, {
+    count: 1,
+    duration: { sum: null, known: 0 },
+    distance: { sum: null, known: 0 },
+    calories: { sum: null, known: 0 },
+  });
+
+  await save({
+    date: "2026-01-06",
+    duration: 90,
+    distance: null,
+    recordings: [recording(watch, 0)],
+  });
+  const { totals, days } = await list({ view: "days" });
+  assert.deepEqual(totals, {
+    count: 2,
+    duration: { sum: 90, known: 1 },
+    distance: { sum: null, known: 0 },
+    calories: { sum: 0, known: 1 },
+  });
+  assert.deepEqual(
+    days.map((day) => day.totals),
+    [
+      { duration: 90, distance: null, calories: 0 },
+      { duration: null, distance: null, calories: null },
+    ],
+  );
+});
+
+test("totals follow the filters and ignore other users", async () => {
+  const cycling = await addSport("Cycling", "cycling", { usesExercises: false });
+  await save({ date: "2025-12-31", distance: 1 });
+  await save({ date: "2026-01-01", distance: 10.1, name: "Easy" });
+  await save({ date: "2026-01-31", distance: 100.2 });
+  await save({ date: "2026-02-01", distance: 1000 });
+  await save({ date: "2026-01-15", distance: 10_000, idSport: cycling });
+  const january = { from: "2026-01-01", to: "2026-01-31" };
+  const distance = async (values) => (await list(values)).totals.distance.sum;
+  assert.equal(await distance({}), 11_111.3);
+  assert.equal(await distance(january), 10_110.3);
+  assert.equal(await distance({ ...january, sport: "running" }), 110.3);
+  assert.equal(await distance({ ...january, q: "easy", view: "days" }), 10.1);
+  assert.equal(await distance({ q: "nothing" }), null);
+
+  idUser = await addUser();
+  assert.equal((await list()).totals.count, 0);
+  assert.deepEqual((await list({ view: "days" })).days, []);
+});
+
+test("the grouped view never splits a day and has the totals of the list", async () => {
+  const counts = [
+    ["2026-01-09", 20],
+    ["2026-01-08", 5],
+    ["2026-01-07", 1],
+    ["2026-01-06", 30],
+    ["2026-01-05", 2],
+  ];
+  const { id: idSport } = await db.sport.findFirst({ where: { idUser } });
+  await db.activity.createMany({
+    data: counts.flatMap(([date, count]) =>
+      Array.from({ length: count }, () => ({
+        idUser,
+        idSport,
+        date: new Date(date),
+        duration: 60,
+        distance: 0.1,
+      })),
+    ),
+  });
+  const pages = await Promise.all(
+    [1, 2, 3, 4, 5].map((page) => list({ view: "days", page })),
+  );
+  assert.deepEqual(
+    pages.map(({ days }) => days.map((day) => [day.date, day.activities.length])),
+    [counts.slice(0, 2), counts.slice(2, 3), counts.slice(3, 4), counts.slice(4), []],
+  );
+  assert.deepEqual(pages[2].days[0].totals, {
+    duration: 1800,
+    distance: 3,
+    calories: null,
+  });
+
+  const flat = await list({ page: 3 });
+  assert.equal(flat.activities.length, 8);
+  assert.equal(flat.pageCount, 3);
+  for (const { totals, pageCount } of pages) {
+    assert.deepEqual(totals, flat.totals);
+    assert.equal(pageCount, 4);
+  }
+  assert.equal(flat.totals.count, 58);
+  assert.equal(flat.totals.distance.sum, 5.8);
+});
+
+test("a period replaces the dates in the address", () => {
+  const parse = (values) => queries.activityFiltersSchema.parse(values);
+  const dates = { from: "2026-01-01", to: "2026-01-31" };
+  assert.equal(parse({ ...dates, period: "week" }).from, undefined);
+  assert.equal(parse({ ...dates, period: "decade" }).from, dates.from);
+  assert.equal(parse({ view: "weeks" }).view, undefined);
+});
+
+test("the calendar has every day of the month, but only matching activities", async () => {
+  const cycling = await addSport("Cycling", "cycling", { usesExercises: false });
+  const { id: idSport } = await db.sport.findFirst({
+    where: { idUser, id: { not: cycling } },
+  });
+  // More than a page of the list.
+  await db.activity.createMany({
+    data: Array.from({ length: 40 }, (_, index) => ({
+      idUser,
+      idSport: index % 10 ? idSport : cycling,
+      date: new Date(Date.UTC(2026, 0, 31 + (index % 30))),
+      duration: 60,
+    })),
+  });
+  const month = { view: "calendar", from: "2026-02-01", to: "2026-02-28" };
+  const february = await queries.listActivities(idUser, month);
+  assert.equal(february.days.length, 28);
+  assert.equal(february.totals.count, 37);
+  assert.equal(february.totals.duration.sum, 37 * 60);
+  assert.equal(
+    february.days.reduce((sum, day) => sum + day.totals.duration, 0),
+    february.totals.duration.sum,
+  );
+  const filtered = await queries.listActivities(idUser, { ...month, sport: "cycling" });
+  assert.deepEqual(
+    filtered.days.map((day) => [day.date, day.activities.length]),
+    [
+      ["2026-02-20", 1],
+      ["2026-02-10", 1],
+    ],
+  );
+  assert.equal(filtered.totals.count, 2);
+});
+
+test("the address keeps the period and the month, but only one kind of each", () => {
+  const parse = (values) => queries.activityFiltersSchema.parse(values);
+  const both = parse({ view: "calendar", period: "week", month: "2026-02" });
+  assert.deepEqual([both.period, both.month], ["week", "2026-02"]);
+  const day = { view: "calendar", day: "2026-03-05", month: "2026-02" };
+  assert.equal(parse(day).month, undefined);
+  for (const month of ["2026-13", "2026-2", "0000-01", "1899-12", "x"]) {
+    assert.equal(parse({ view: "calendar", month }).month, undefined);
+  }
+  for (const value of ["0000-01-01", "2026-02-30"]) {
+    assert.equal(parse({ view: "calendar", day: value }).day, undefined);
+    assert.equal(parse({ from: value }).from, undefined);
+  }
 });
