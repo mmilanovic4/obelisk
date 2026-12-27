@@ -26,6 +26,12 @@ const schemas = {
     // The activity form adds a sport by name only. It can then record both.
     usesDistance: z.boolean().default(true),
     usesExercises: z.boolean().default(true),
+    // Without one, a new sport gets the default of the database.
+    color: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/i, "Choose a color.")
+      .toUpperCase()
+      .optional(),
   }),
   exercises: z.strictObject(baseFields),
   locations: z.strictObject(baseFields),

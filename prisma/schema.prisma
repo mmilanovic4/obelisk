@@ -173,6 +173,8 @@ model Sport {
   /// What activities of this sport can record. Independent of the slug.
   usesDistance  Boolean  @default(true)
   usesExercises Boolean  @default(true)
+  /// As chosen, in the form #RRGGBB. A migration adds a CHECK constraint for it.
+  color         String   @default("#64748B")
   createdAt     DateTime @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime @updatedAt @db.Timestamptz(3)
 

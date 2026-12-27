@@ -79,7 +79,7 @@ export async function listActivities(idUser, filters) {
         date: true,
         duration: true,
         distance: true,
-        sport: { select: { name: true } },
+        sport: { select: { name: true, slug: true, color: true } },
         location: { select: { name: true } },
         _count: { select: { exercises: true } },
       },
@@ -92,7 +92,7 @@ export async function listActivities(idUser, filters) {
     activities: rows.map((row) => ({
       id: row.id,
       name: row.name,
-      sportName: row.sport.name,
+      sport: row.sport,
       locationName: row.location?.name ?? null,
       date: toIsoDate(row.date),
       duration: row.duration,

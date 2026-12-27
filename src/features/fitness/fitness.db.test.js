@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
 
 import { findDuplicates } from "@/features/fitness/import/duplicates";
+import { DEFAULT_SPORT_COLOR } from "@/features/fitness/sports";
 import { createTestDatabase } from "@/lib/test-database";
 
 let drop = async () => {};
@@ -524,6 +525,28 @@ test("catalog queries return only the requested types", async () => {
   const text = JSON.stringify({ activities: [{ sport: "running", date: "2026-01-06" }] });
   const preview = await imports.describeImport(idUser, text);
   assert.deepEqual(Object.keys(preview.options), ["sports"]);
+});
+
+test("a sport keeps its color, and a new one gets the default", async () => {
+  const colors = async () =>
+    (await options.listCatalogEntries(idUser, "sports")).map(({ color }) => color);
+  assert.deepEqual(await colors(), [DEFAULT_SPORT_COLOR]);
+
+  await catalog.saveEntry(idUser, "sports", running, { color: "#22C55E" });
+  await catalog.saveEntry(idUser, "sports", running, { name: "Run" });
+  assert.deepEqual(await colors(), ["#22C55E"]);
+
+  await activities.saveNewActivity(idUser, randomUUID(), input());
+  const filters = queries.activityFiltersSchema.parse({});
+  const [{ sport }] = (await queries.listActivities(idUser, filters)).activities;
+  assert.deepEqual(sport, { name: "Run", slug: "running", color: "#22C55E" });
+
+  for (const color of ["red", "#22c55e", "#22C55E80", "#22C55E;"]) {
+    await assert.rejects(
+      catalog.saveEntry(idUser, "sports", running, { color }),
+      /Sport_color_check/,
+    );
+  }
 });
 
 test("a stale deletion preserves the newer version", async () => {

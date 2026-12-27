@@ -23,7 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { saveCatalogEntry } from "@/features/fitness/catalog/actions";
 import { CATALOG } from "@/features/fitness/catalog/config";
-
+import { DEFAULT_SPORT_COLOR } from "@/features/fitness/sports";
 import { callAction } from "@/lib/call-action";
 import { slugify } from "@/lib/slug";
 
@@ -39,6 +39,7 @@ export function EntryDialog({ type, entry, onClose }) {
     usesDistance: entry?.usesDistance ?? true,
     usesExercises: entry?.usesExercises ?? true,
   });
+  const [color, setColor] = useState(entry?.color ?? DEFAULT_SPORT_COLOR);
   const [issues, setIssues] = useState([]);
   const [isPending, startTransition] = useTransition();
 
@@ -52,7 +53,7 @@ export function EntryDialog({ type, entry, onClose }) {
           name,
           slug: slug ?? slugify(name),
           ...extra,
-          ...(type === "sports" && uses),
+          ...(type === "sports" && { ...uses, color }),
         }),
       );
       if (!result.ok) {
@@ -106,6 +107,24 @@ export function EntryDialog({ type, entry, onClose }) {
                 </FieldDescription>
                 <FieldError>{errorFor("slug")}</FieldError>
               </Field>
+              {type === "sports" && (
+                <Field data-invalid={!!errorFor("color")}>
+                  <FieldLabel htmlFor="entry-color">Color</FieldLabel>
+                  <Input
+                    id="entry-color"
+                    type="color"
+                    className="cursor-pointer px-1"
+                    value={color}
+                    aria-invalid={!!errorFor("color")}
+                    onChange={(event) => setColor(event.target.value)}
+                  />
+                  <FieldDescription>
+                    Fills the icon in the activity list, in a darker or lighter shade
+                    where it needs more contrast.
+                  </FieldDescription>
+                  <FieldError>{errorFor("color")}</FieldError>
+                </Field>
+              )}
               {type === "sports" && (
                 <FieldSet>
                   <FieldLegend variant="label">Activities can record</FieldLegend>

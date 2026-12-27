@@ -10,7 +10,7 @@ const orderBy = { name: "asc" };
 
 /** What each type shows in the catalog, and the relation that counts its uses. */
 const LISTS = {
-  sports: { fields: sportFields, uses: "activities" },
+  sports: { fields: { ...sportFields, color: true }, uses: "activities" },
   exercises: { fields: base, uses: "activityExercises" },
   locations: { fields: base, uses: "activities" },
   devices: { fields: { ...base, manufacturer: true, model: true }, uses: "recordings" },
