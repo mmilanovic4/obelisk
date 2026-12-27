@@ -1,7 +1,10 @@
 # Backup and restore
 
-Neon can restore to a recent point in time, within the limits of its plan. Keep
-independent backups as well.
+Neon can restore to a recent point in time, currently within the last 6 hours. Its
+branches and snapshots last longer, but are in the same project as the database and
+disappear together with it. Keep independent backups as well.
+
+Backups are made by hand; nothing makes them on a schedule.
 
 A backup must never bring back access that was revoked after it was made: a removed
 passkey of a stolen phone, an old session or an unused setup link. These backups
@@ -10,7 +13,9 @@ therefore leave out the contents of `Passkey`, `Session`, `Verification` and
 
 ## Preparation
 
-The commands need Docker and [age](https://age-encryption.org) (`brew install age`).
+The commands need Docker, [age](https://age-encryption.org) (`brew install age`) and a
+network that allows outgoing connections to port 5432.
+
 Create a key once, in a folder of your own **outside every Git checkout**. The key
 decrypts all backups, so it must never be committed or copied into an image:
 
@@ -71,15 +76,13 @@ and keep at least one copy somewhere other than the machine that made it.
 Restore into a new, empty database, never over the live one, and keep Obelisk offline
 until the end.
 
-1. Stop the app, so that nobody uses either database meanwhile:
-
-   ```bash
-   docker compose down
-   ```
+1. Stop the app, so that nobody uses either database meanwhile. In Vercel, use
+   **Settings → General → Pause Project**; visitors then get an error 503. With Docker,
+   run `docker compose down`.
 
 2. Put the key back in `~/.obelisk/backup.key`, with `chmod 600`, for the duration of
-   the restore only. Create an empty database, export its direct connection as `TARGET_URL`, and restore
-   into it. The same rules apply to this URL, including `sslmode=verify-full`:
+   the restore only. Create an empty database, export its direct connection as
+   `TARGET_URL`, and restore into it. The same rules apply to this URL, including `sslmode=verify-full`:
 
    ```bash
    (
@@ -126,8 +129,11 @@ until the end.
    npm run admin -- setup-link --revoke-passkeys
    ```
 
-7. Update `.env` of the app, start it, and register a passkey with the link. Then add
-   and test a second one. Delete old passkeys from your devices, because they no longer
+7. Change `DATABASE_URL`, and the secret if it was replaced, in the environment variables
+   in Vercel. Resume the project and redeploy at once: the existing deployment keeps the
+   old values, so do not open the app until the new one is online. With Docker, change
+   `.env` and start the container. Then register a passkey with the link; if it has
+   expired, print a new one. Delete old passkeys from your devices, because they no longer
    work.
 
 Steps 5 to 7 are just as necessary after restoring to a point in time in Neon, which

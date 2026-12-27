@@ -10,7 +10,12 @@ passkeys only.
 ## Stack
 
 Next.js (App Router), React, JavaScript, Tailwind CSS, shadcn/ui, Prisma,
-PostgreSQL on Neon, Better Auth, Zod and Docker.
+PostgreSQL, Better Auth and Zod.
+
+Production runs on Vercel at <https://obelisk.milos.fyi>, with its database on Neon.
+Both are in Frankfurt, because every page queries the database several times. Neither is
+required: the code uses nothing specific to them, and any PostgreSQL server and
+[Docker](#running-with-docker) work as well.
 
 | Path | Contents |
 | --- | --- |
@@ -59,14 +64,15 @@ npm run lint && npm run build && npm run test:unit
 fails without them. It is required before every release and after every upgrade of
 Prisma or Better Auth. `TEST_DATABASE_URL` must point at a disposable server on this
 machine, such as the one below, with an explicit port, the database `postgres` and no
-options. The tests create and drop databases of their own there:
+options. The tests create and drop databases of their own there. Nothing runs these
+checks automatically, neither GitHub nor Vercel:
 
 ```bash
 TEST_DATABASE_URL=postgresql://postgres:dev@127.0.0.1:5432/postgres npm test
 ```
 
-There is only one Neon database, and it holds real data. For experiments, start a
-disposable PostgreSQL and point both database variables at it:
+There is only one Neon database, and it holds real data. Development never uses it:
+start a disposable PostgreSQL and point both database variables at it:
 
 ```bash
 docker run --rm -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=dev postgres:18-alpine
@@ -86,11 +92,17 @@ See [.env.example](../.env.example). Use `.env.local` for development rather tha
 when a variable is missing or invalid, for example when the secret is empty or a
 database URL names no host or database.
 
+The production values are in Vercel and, for work from a checkout, in 1Password, which
+provides them as `.env.production.local`. Next.js prefers that file to `.env.local` in
+production mode, so **`npm start` on this machine works with real data**. `npm run dev`,
+the npm scripts for the database and the admin command do not read it. They use
+`.env.local`, unless the variables are already set.
+
 ## Database migrations
 
-Migrations use the direct connection and are always applied by hand, never when
-the app starts. Review the SQL in `prisma/migrations`, check what is pending, then
-apply it:
+Migrations use the direct connection and are always applied by hand, never by a
+deployment or when the app starts. Review the SQL in `prisma/migrations`, check what is
+pending, then apply it:
 
 ```bash
 npm run db:status
@@ -104,6 +116,35 @@ npm run db:migrate
 the same database and prints its name and contents. It stops if they do not. Afterwards
 it reads every table through the application's connection. This finds missing tables
 and columns, but not other differences, such as a missing index or constraint.
+
+### Without access to port 5432
+
+These commands, like the admin command and `pg_dump`, need an outgoing connection to
+port 5432. Some networks block it. Production migrations have therefore been applied over
+HTTPS, through Neon's SQL editor or API. To do that without confusing Prisma, run the
+following as **one transaction**:
+
+1. Insert the row that Prisma would have written. The checksum is the SHA-256 of the
+   unchanged file, from `shasum -a 256 prisma/migrations/<name>/migration.sql`:
+
+   ```sql
+   INSERT INTO "_prisma_migrations" (id, checksum, migration_name, started_at)
+   VALUES (gen_random_uuid()::text, '<checksum>', '<name>', clock_timestamp());
+   ```
+
+2. Run the complete contents of `migration.sql`.
+
+3. Mark the migration as finished:
+
+   ```sql
+   UPDATE "_prisma_migrations"
+   SET finished_at = clock_timestamp(), applied_steps_count = 1
+   WHERE migration_name = '<name>';
+   ```
+
+Check first that the migration is not in `_prisma_migrations` yet, and that all earlier
+ones are. Rehearse it on a disposable database, where `npm run db:status` must then report
+that the schema is up to date.
 
 ### Before the first migration
 
@@ -154,10 +195,10 @@ expires, print a new one:
 npm run admin -- setup-link
 ```
 
-Then add a second passkey under **Settings → Security**, one that does not depend on
-the same device or account, and sign in with it once to test it. The last passkey
-cannot be removed. Removing one signs out every other device. Adding and removing
-passkeys requires confirming a passkey within the last five minutes.
+More passkeys can be added under **Settings → Security**. Production deliberately has
+only one, and relies on [recovery](#recovery) if it is lost. The last passkey cannot be
+removed. Removing one signs out every other device. Adding and removing passkeys requires
+confirming a passkey within the last five minutes.
 
 ### Recovery
 
@@ -170,16 +211,22 @@ transaction, and sign-ins that are still in progress fail. The app can keep runn
 npm run admin -- setup-link --revoke-passkeys
 ```
 
+The command needs `DATABASE_URL` and `BETTER_AUTH_URL` of production and a network that
+allows port 5432. Without one, create the token locally with `issueSetupCredential` from
+`src/lib/setup-credential.js` and store only its `tokenHash` and `expiresAt` in
+`SetupCredential` over HTTPS. The token itself never leaves the machine.
+
 ### Hostname changes
 
 A passkey belongs to the hostname in `BETTER_AUTH_URL` (the WebAuthn relying party
 ID) and works only there:
 
-- `localhost` and the Tailscale hostname need separate passkeys.
-- Renaming the Raspberry Pi or the tailnet makes all existing passkeys unusable.
-  Update `BETTER_AUTH_URL`, restart, and run `setup-link --revoke-passkeys`. The
-  flag matters: Obelisk cannot tell that old passkeys no longer work, and would
-  count them when protecting the last one.
+- `localhost` and `obelisk.milos.fyi` need separate passkeys. The addresses that Vercel
+  generates for deployments cannot be used to sign in.
+- Moving to another domain makes all existing passkeys unusable. Update
+  `BETTER_AUTH_URL`, redeploy, and run `setup-link --revoke-passkeys`. The flag
+  matters: Obelisk cannot tell that old passkeys no longer work, and would count them
+  when protecting the last one.
 - The scheme and port must match as well, but changing only those keeps passkeys
   valid.
 
@@ -224,77 +271,76 @@ current page. The Daily view does the same for each day.
 [json-import.md](json-import.md) describes the format and is written to
 be handed to an AI assistant.
 
-## Docker image
+## Deployment
 
-Build for ARM64 on another machine, not on the Raspberry Pi:
+Vercel deploys every push to `main` to production. A push with several commits is one
+deployment. Nothing holds back a version whose tests fail or whose migration is missing,
+so the order matters:
 
-```bash
-docker buildx build --platform linux/arm64 -t obelisk:latest --load .
-```
+1. Run the [checks](#local-development), including `npm test`.
+2. If there is a new migration, make a [backup](backup-and-restore.md) and
+   [apply it](#database-migrations). The version that is still online must be able to
+   work with the new schema until the next step is done. If it cannot, for example
+   because a column was removed, split the change into two releases.
+3. Push to `main`.
+4. Open <https://obelisk.milos.fyi/api/health>. `version` changes with every build. Then
+   sign in and open the Activities page, because the health check does not query the
+   database.
+
+If a version is broken, use **Instant Rollback** in Vercel. This brings back only the code.
+The database stays as it is, which is one more reason for migrations that the previous
+version can work with. After a rollback, pushes to `main` no longer go online by
+themselves until the rollback is undone in Vercel.
+
+### Settings in Vercel
+
+- **Environment variables:** `DATABASE_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`,
+  for the Production environment only. Otherwise previews of other branches would work
+  with real data. `DATABASE_URL_UNPOOLED` is not needed there. A changed value takes
+  effect with the next deployment, so redeploy.
+- **Function region:** Frankfurt (`fra1`), next to the database.
+
+### Public access
+
+The sign-in page and the API behind it can be reached by anyone. Everything else requires
+a session, and only the five authentication routes listed in
+`src/app/api/auth/[...all]/route.js` exist. Better Auth limits how often they can be
+called, but counts in the memory of each server instance, so on Vercel this is only a weak
+limit.
+
+The health check deliberately does not query the database, which would keep Neon's
+compute awake around the clock.
+
+## Running with Docker
+
+The image is the alternative to Vercel, and a way to run a production build locally. It
+contains no secrets, runs as a non-root user and works with a read-only filesystem.
+
+1. Create `.env` next to `compose.yaml` with `DATABASE_URL`, `BETTER_AUTH_SECRET` and
+   `BETTER_AUTH_URL`. Put the values in single quotes, so that Compose does not interpret
+   a `$` in them, and restrict the file with `chmod 600 .env`. Only these three variables
+   are passed to the container. From inside it, `localhost` is the container itself: a
+   database on the same machine is at `host.docker.internal` with Docker Desktop.
+
+2. Build and start it:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+It listens only on `127.0.0.1:3000`. Any other address than `http://localhost:3000` needs a
+reverse proxy that provides HTTPS. Logs are limited to three files of 10 MB.
 
 Only the files listed in [.dockerignore](../.dockerignore) reach the build, and the base
-image is pinned by digest. To update it, about once a month and after Node.js security
-releases, look up the current version and its digest, change both in the
-[Dockerfile](../Dockerfile), rebuild and repeat the checks:
+image is pinned by digest. To update it, look up the current version and its digest,
+change both in the [Dockerfile](../Dockerfile), rebuild and repeat the checks:
 
 ```bash
 docker buildx imagetools inspect node:26-alpine
 ```
 
-The image contains no secrets, runs as a non-root user and works with a read-only
-filesystem. Its health check deliberately does not query the database, which
-would keep Neon's compute awake around the clock.
-
-## Deployment to the Raspberry Pi
-
-> These steps have **not been executed yet**. Everything above has been verified
-> against a disposable local database.
-
-1. Copy the image and the Compose file:
-
-   ```bash
-   docker save obelisk:latest | gzip | ssh pi@raspberrypi 'gunzip | docker load'
-   ```
-
-   ```bash
-   scp compose.yaml pi@raspberrypi:~/obelisk/
-   ```
-
-2. In `~/obelisk` on the Raspberry Pi, create `.env` with `DATABASE_URL`,
-   `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`, for example
-   `https://raspberrypi.your-tailnet.ts.net`. Put the values in single quotes, so
-   that Compose does not interpret a `$` in them, and restrict the file with
-   `chmod 600 .env`. Only these three variables are passed to the container.
-
-3. Start the container. It listens only on `127.0.0.1:3000`:
-
-   ```bash
-   docker compose up -d --no-build
-   ```
-
-4. Enable MagicDNS and HTTPS certificates in the Tailscale admin console, then
-   publish the app inside the tailnet:
-
-   ```bash
-   sudo tailscale serve --bg 3000
-   ```
-
-   ```bash
-   tailscale serve status
-   ```
-
-   This works alongside the exit node. Do not use `tailscale funnel`, which would
-   expose Obelisk to the internet.
-
-5. From a development checkout, run `npm run admin -- create-user …` with
-   `DATABASE_URL` and `BETTER_AUTH_URL` set to the production values, and open the
-   printed link. If the account already exists, use `setup-link`.
-
-To update, apply pending migrations, then repeat steps 1 and 3. Logs are limited
-to three files of 10 MB.
-
 ## Backup and restore
 
-All data is in PostgreSQL; the container is stateless.
+All data is in PostgreSQL; the application itself stores nothing.
 [backup-and-restore.md](backup-and-restore.md) describes encrypted backups
 and how to restore one without bringing back revoked passkeys and sessions.

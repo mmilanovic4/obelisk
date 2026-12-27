@@ -5,7 +5,7 @@ services:
     container_name: obelisk
     restart: unless-stopped
     init: true
-    # Only reachable from this machine. Tailscale Serve provides HTTPS access.
+    # Only reachable from this machine. Other access needs a proxy with HTTPS.
     ports:
       - "127.0.0.1:3000:3000"
     # Compose reads the values from .env, but only these reach the container.
