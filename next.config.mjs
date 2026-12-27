@@ -1,6 +1,10 @@
+// The build reads this file in several processes, which inherit the first value.
+process.env.BUILD_VERSION ??= Date.now().toString(36);
+
 const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  env: { BUILD_VERSION: process.env.BUILD_VERSION }, // Becomes part of the code.
   experimental: {
     // See MAX_IMPORT_BYTES for how this follows from the size of an import.
     serverActions: { bodySizeLimit: "2mb" },

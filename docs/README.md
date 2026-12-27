@@ -21,6 +21,7 @@ PostgreSQL on Neon, Better Auth, Zod and Docker.
 | `src/app/fonts` | Geist and JetBrains Mono from their official releases, with their licences |
 | `src/app/globals.css` | Theme tokens for both themes. Components use these, not colours of their own |
 | `public/logo.svg` | The logo, used by the app, as the favicon and in the README |
+| `public/sw.js`, `public/offline.html` | Service worker and the page it shows without a connection |
 | `prisma` | Schema and migrations |
 | `scripts/admin.js` | Account setup and recovery |
 
@@ -181,6 +182,21 @@ ID) and works only there:
   count them when protecting the last one.
 - The scheme and port must match as well, but changing only those keeps passkeys
   valid.
+
+## Installed app
+
+Obelisk can be installed: in Safari on iOS with **Share → Add to Home Screen**, in
+Chrome with **Install**. It needs a connection. The service worker caches nothing but
+`offline.html`, so no personal data stays on the device.
+
+- On iOS the installed app has its own cookies, so sign in there once more. The passkey
+  is the same.
+- A setup link opens in the browser, not in the installed app.
+- After an update, navigating loads the new version. An app that returns from the
+  background compares the version in `/api/health` with its own and offers to reload.
+- The PNG icons in `public` are rendered from `logo.svg`. Render them again when it
+  changes. The Apple and maskable ones have no rounded corners, because the system cuts
+  them. iOS keeps the old icon until the app is added again.
 
 ## JSON import
 
