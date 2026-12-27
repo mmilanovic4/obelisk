@@ -1,6 +1,7 @@
 # Obelisk
 
-A self-hosted dashboard for managing personal data across life domains.
+A personal dashboard for managing data across life domains. It can be self-hosted with
+Docker and any PostgreSQL server.
 
 Fitness is the first module: record activities by hand or import them as JSON
 written by an AI assistant, and manage the sports, exercises, locations and
