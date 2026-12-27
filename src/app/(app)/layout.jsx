@@ -1,12 +1,15 @@
 import { AppSidebar } from "@/components/app-sidebar";
 import { Logo } from "@/components/logo";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { getPreferences } from "@/features/preferences/queries";
 import { requireUser } from "@/lib/session";
 
 export default async function AppLayout({ children }) {
   const user = await requireUser();
+  const { theme } = await getPreferences(user.id);
   return (
-    <SidebarProvider>
+    // globals.css reads the theme from here.
+    <SidebarProvider data-theme={theme}>
       <AppSidebar userName={user.name} />
       <SidebarInset className="min-w-0">
         <div className="flex h-12 items-center gap-2 border-b px-3 md:hidden">

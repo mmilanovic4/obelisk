@@ -52,7 +52,12 @@ function NavLink({ href, label, icon: Icon }) {
         <Link
           href={href}
           aria-current={isActive ? "page" : undefined}
-          onClick={() => setOpenMobile(false)}
+          onClick={(event) => {
+            // A clicked link would keep the focus and show its ring at the next key
+            // press. Opening it with the keyboard (detail 0) keeps the focus.
+            if (event.detail > 0) event.currentTarget.blur();
+            setOpenMobile(false);
+          }}
         >
           <Icon />
           <span>{label}</span>
@@ -90,7 +95,7 @@ export function AppSidebar({ userName }) {
       <SidebarHeader>
         <Link
           href="/fitness/activities"
-          className="flex items-center gap-2 rounded-md p-2 font-semibold"
+          className="flex items-center gap-2 rounded-md p-2 font-semibold tracking-tight text-sidebar-accent-foreground ring-sidebar-ring outline-hidden focus-visible:ring-2"
         >
           <Logo className="size-6" />
           Obelisk
@@ -112,10 +117,10 @@ export function AppSidebar({ userName }) {
         <SidebarMenu>
           <NavLink {...SETTINGS_LINK} />
         </SidebarMenu>
-        <div className="flex items-center gap-2 border-t px-2 pt-2">
+        <div className="flex items-center gap-2 border-t border-sidebar-border px-2 pt-2">
           <span
             aria-hidden="true"
-            className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-medium"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-medium text-sidebar-accent-foreground"
           >
             {getInitials(userName)}
           </span>
@@ -123,8 +128,9 @@ export function AppSidebar({ userName }) {
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="icon"
+                className="border-sidebar-border bg-transparent hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:border-sidebar-ring focus-visible:ring-sidebar-ring"
                 aria-label="Log out"
                 onClick={signOut}
                 disabled={isSigningOut}

@@ -117,7 +117,7 @@ export function EntryDialog({ type, entry, onClose }) {
                       <FieldLabel className="font-normal">
                         <input
                           type="checkbox"
-                          className="size-4 accent-primary"
+                          className="size-4 accent-highlight"
                           checked={uses[key]}
                           onChange={(event) =>
                             setUses({ ...uses, [key]: event.target.checked })

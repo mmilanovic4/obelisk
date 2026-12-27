@@ -159,7 +159,7 @@ export function ImportForm({ preferences }) {
                 {review.failure.issues.map((issue, index) => (
                   <li key={index}>
                     {issue.path && (
-                      <span className="block font-medium text-foreground">
+                      <span className="block font-mono text-xs text-foreground">
                         {issue.path}
                       </span>
                     )}
@@ -197,7 +197,7 @@ function ReferencesSection({ resolutions, onChange, options, disabled }) {
           Create each entry, or use one you already have.
         </p>
       </div>
-      <ul className="flex flex-col divide-y rounded-lg border">
+      <ul className="flex flex-col divide-y rounded-lg border bg-card">
         {resolutions.map((resolution, index) => {
           if (resolution.action === "keep") return null;
           const { type, slug } = resolution;
@@ -304,11 +304,11 @@ function PreviewSection({ preview, resolutions, preferences }) {
             activity.location && nameOf("locations", activity.location),
           ].filter(Boolean);
           return (
-            <li key={index} className="flex flex-col gap-2 rounded-lg border p-4 text-sm">
+            <li key={index} className="flex flex-col gap-2 rounded-lg border bg-card p-4 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-medium">{activity.name ?? sportName}</h3>
                 {duplicates[index] && (
-                  <Badge variant="destructive">
+                  <Badge variant="warning">
                     <TriangleAlertIcon />
                     {duplicates[index] === "saved"
                       ? "Possible duplicate of a saved activity"

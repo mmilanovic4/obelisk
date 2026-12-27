@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 export function TabNav({ label, tabs }) {
   const pathname = usePathname();
   return (
-    <nav aria-label={label} className="flex gap-1 overflow-x-auto border-b">
+    <nav aria-label={label} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
       {tabs.map((tab) => {
         const isActive = pathname === tab.href;
         return (
@@ -17,8 +17,9 @@ export function TabNav({ label, tabs }) {
             href={tab.href}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "-mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground hover:text-foreground",
-              isActive && "border-foreground text-foreground",
+              // The ring is inside, because the scrolling list would cut it off.
+              "-mb-px rounded-t-md border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              isActive && "border-highlight text-foreground",
             )}
           >
             {tab.label}

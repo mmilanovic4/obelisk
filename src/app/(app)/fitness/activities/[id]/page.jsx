@@ -73,7 +73,12 @@ export default async function ActivityPage({ params }) {
         items={[
           ["Date", formatDate(activity.date, dateFormat)],
           ["Time", formatRange(activity.startTime, activity.endTime)],
-          ["Timezone", activity.startTime || activity.endTime ? activity.timezone : null],
+          [
+            "Timezone",
+            activity.startTime || activity.endTime ? (
+              <span className="font-mono text-sm font-normal">{activity.timezone}</span>
+            ) : null,
+          ],
           ["Duration", activity.duration !== null && formatDuration(activity.duration)],
           [
             "Distance",
@@ -89,7 +94,7 @@ export default async function ActivityPage({ params }) {
           <h2 className="font-medium">Exercises</h2>
           <ol className="flex flex-col gap-3">
             {activity.exercises.map((item) => (
-              <li key={item.id} className="flex flex-col gap-2 rounded-lg border p-4">
+              <li key={item.id} className="flex flex-col gap-2 rounded-lg border bg-card p-4">
                 <h3 className="font-medium">{item.exercise.name}</h3>
                 {item.sets.length > 0 && (
                   <ol className="flex flex-wrap gap-2">
@@ -123,7 +128,7 @@ export default async function ActivityPage({ params }) {
             return (
               <div
                 key={recording.id}
-                className="flex flex-col gap-4 rounded-lg border p-4"
+                className="flex flex-col gap-4 rounded-lg border bg-card p-4"
               >
                 <h3 className="font-medium">{recording.device.name}</h3>
                 <Facts

@@ -136,9 +136,16 @@ enum TimeFormat {
   H12
 }
 
+enum Theme {
+  SYSTEM
+  LIGHT
+  DARK
+}
+
 model UserPreferences {
   id                String            @id @default(uuid(7)) @db.Uuid
   idUser            String            @unique @db.Uuid
+  theme             Theme             @default(SYSTEM)
   measurementSystem MeasurementSystem @default(METRIC)
   dateFormat        DateFormat        @default(DMY_DOT)
   timeFormat        TimeFormat        @default(H24)

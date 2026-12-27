@@ -35,7 +35,7 @@ export function ExercisesEditor({ exercises, onChange, catalog, weightUnit }) {
             return (
               <li
                 key={exercise.key}
-                className="flex flex-col gap-3 rounded-lg border p-3"
+                className="flex flex-col gap-3 rounded-lg border bg-card p-3"
               >
                 <div className="flex items-end gap-2">
                   <div className="min-w-0 flex-1">

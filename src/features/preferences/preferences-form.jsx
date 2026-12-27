@@ -13,6 +13,11 @@ import { DATE_FORMATS, TIME_FORMATS } from "@/lib/datetime";
 
 const FIELDS = [
   {
+    key: "theme",
+    label: "Theme",
+    options: { SYSTEM: "System", LIGHT: "Light", DARK: "Dark" },
+  },
+  {
     key: "measurementSystem",
     label: "Measurement system",
     description: "Used to display and enter weights and distances.",

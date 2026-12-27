@@ -18,6 +18,8 @@ PostgreSQL on Neon, Better Auth, Zod and Docker.
 | `src/features` | Fitness, preferences and security: queries, server actions and components |
 | `src/lib` | Authentication, database, units, dates |
 | `src/components` | Shared components; `ui` holds the shadcn/ui ones |
+| `src/app/fonts` | Geist and JetBrains Mono from their official releases, with their licences |
+| `src/app/globals.css` | Theme tokens for both themes. Components use these, not colours of their own |
 | `public/logo.svg` | The logo, used by the app, as the favicon and in the README |
 | `prisma` | Schema and migrations |
 | `scripts/admin.js` | Account setup and recovery |

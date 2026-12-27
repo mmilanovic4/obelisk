@@ -34,7 +34,7 @@ export function RecordingsEditor({ recordings, onChange, catalog, timePlaceholde
         const update = (change) =>
           onChange((current) => changeItem(current, key, change));
         return (
-          <div key={key} className="flex flex-col gap-4 rounded-lg border p-3">
+          <div key={key} className="flex flex-col gap-4 rounded-lg border bg-card p-3">
             <div className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
                 <FormField path={`${path}.idDevice`} label="Device">

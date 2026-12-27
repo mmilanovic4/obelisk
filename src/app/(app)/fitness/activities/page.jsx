@@ -139,7 +139,7 @@ export default async function ActivitiesPage({ searchParams }) {
 
       {pageCount > 1 && (
         <nav aria-label="Pagination" className="flex items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground tabular-nums">
             Page {page} of {pageCount} · {total} activities
           </p>
           <div className="flex gap-2">

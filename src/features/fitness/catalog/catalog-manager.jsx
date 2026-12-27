@@ -32,7 +32,7 @@ export function CatalogManager({ type, entries }) {
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <div className="flex gap-2">
         <Input
           type="search"
@@ -88,7 +88,7 @@ export function CatalogManager({ type, entries }) {
                 <TableCell className="text-right">
                   <Button
                     variant="ghost"
-                    size="icon"
+                    size="icon-sm"
                     aria-label={`Edit ${entry.name}`}
                     onClick={() => setEdited(entry)}
                   >
@@ -103,7 +103,7 @@ export function CatalogManager({ type, entries }) {
                   >
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="icon-sm"
                       aria-label={
                         entry.usageCount
                           ? `${entry.name} is in use and cannot be deleted`

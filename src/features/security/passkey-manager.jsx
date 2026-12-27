@@ -55,7 +55,7 @@ export function PasskeyManager({ passkeys, canManageFor }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <ul className="divide-y rounded-lg border">
+      <ul className="divide-y rounded-lg border bg-card">
         {passkeys.map((passkey) => (
           <li key={passkey.id} className="flex items-center gap-2 p-3">
             <div className="min-w-0 flex-1">
