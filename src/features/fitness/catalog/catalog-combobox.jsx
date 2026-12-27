@@ -68,7 +68,7 @@ export function CatalogCombobox({
           role="combobox"
           aria-expanded={isOpen}
           className={cn(
-            "w-full justify-between border-input font-normal",
+            "w-full justify-between border-input text-base font-normal md:text-sm",
             !selected && "text-muted-foreground",
           )}
         >

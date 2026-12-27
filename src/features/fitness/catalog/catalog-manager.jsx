@@ -18,6 +18,7 @@ import {
 import { deleteCatalogEntry } from "@/features/fitness/catalog/actions";
 import { CATALOG } from "@/features/fitness/catalog/config";
 import { EntryDialog } from "@/features/fitness/catalog/entry-dialog";
+import { SportIcon } from "@/features/fitness/sport-icon";
 
 export function CatalogManager({ type, entries }) {
   const { label, singular } = CATALOG[type];
@@ -32,7 +33,7 @@ export function CatalogManager({ type, entries }) {
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="flex gap-2">
         <Input
           type="search"
@@ -77,7 +78,14 @@ export function CatalogManager({ type, entries }) {
             {visible.map((entry) => (
               <TableRow key={entry.id}>
                 <TableCell className="font-medium whitespace-normal">
-                  {entry.name}
+                  {type === "sports" ? (
+                    <div className="flex items-center gap-2.5">
+                      <SportIcon sport={entry} />
+                      {entry.name}
+                    </div>
+                  ) : (
+                    entry.name
+                  )}
                 </TableCell>
                 <TableCell className="hidden font-mono text-xs text-muted-foreground sm:table-cell">
                   {entry.slug}

@@ -2,12 +2,9 @@
 
 import { PlusIcon, Trash2Icon } from "lucide-react";
 
+import { FieldGrid, FormField, TextField } from "@/components/form";
 import { Button } from "@/components/ui/button";
-import {
-  DurationField,
-  FormField,
-  TextField,
-} from "@/features/fitness/activities/form-fields";
+import { DurationField } from "@/features/fitness/activities/form-fields";
 import {
   changeItem,
   newRecording,
@@ -16,8 +13,8 @@ import {
 import { CatalogCombobox } from "@/features/fitness/catalog/catalog-combobox";
 
 const NUMBER_FIELDS = [
-  { key: "calories", label: "Calories (kcal)" },
-  { key: "averageHeartRate", label: "Average heart rate (bpm)" },
+  { key: "calories", label: "Calories", unit: "kcal" },
+  { key: "averageHeartRate", label: "Average heart rate", unit: "bpm" },
 ];
 
 /** `onChange` gets a function that calculates the new list from the current one. */
@@ -27,14 +24,19 @@ export function RecordingsEditor({ recordings, onChange, catalog, timePlaceholde
     onChange((current) => [...current, item]);
   };
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {recordings.map((recording, index) => {
         const path = `recordings.${index}`;
         const { key } = recording;
         const update = (change) =>
           onChange((current) => changeItem(current, key, change));
         return (
-          <div key={key} className="flex flex-col gap-4 rounded-lg border bg-card p-3">
+          <div
+            key={key}
+            role="group"
+            aria-label={`Recording ${index + 1}`}
+            className="flex flex-col gap-3 rounded-lg border bg-card p-3"
+          >
             <div className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
                 <FormField path={`${path}.idDevice`} label="Device">
@@ -59,24 +61,26 @@ export function RecordingsEditor({ recordings, onChange, catalog, timePlaceholde
                 <Trash2Icon />
               </Button>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <FieldGrid className="gap-y-3">
               <TextField
                 path={`${path}.startTime`}
-                label="Recorded start"
+                label="Start"
+                span="narrow"
                 placeholder={timePlaceholder}
                 value={recording.startTime}
                 onChange={(startTime) => update({ startTime })}
               />
               <TextField
                 path={`${path}.endTime`}
-                label="Recorded end"
+                label="End"
+                span="narrow"
                 placeholder={timePlaceholder}
                 value={recording.endTime}
                 onChange={(endTime) => update({ endTime })}
               />
               <DurationField
                 path={`${path}.duration`}
-                label="Recorded duration"
+                label="Duration"
                 value={recording.duration}
                 onChange={(duration) => update({ duration })}
               />
@@ -85,12 +89,13 @@ export function RecordingsEditor({ recordings, onChange, catalog, timePlaceholde
                   key={field.key}
                   path={`${path}.${field.key}`}
                   label={field.label}
+                  unit={field.unit}
                   inputMode="numeric"
                   value={recording[field.key]}
                   onChange={(value) => update({ [field.key]: value })}
                 />
               ))}
-            </div>
+            </FieldGrid>
           </div>
         );
       })}

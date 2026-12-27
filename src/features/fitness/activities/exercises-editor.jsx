@@ -2,14 +2,11 @@
 
 import { PlusIcon } from "lucide-react";
 
+import { FormField, TextField, useIssue } from "@/components/form";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  FormField,
-  ItemControls,
-  TextField,
-  useIssue,
-} from "@/features/fitness/activities/form-fields";
+import { ItemControls } from "@/features/fitness/activities/form-fields";
 import {
   changeItem,
   newExercise,
@@ -26,9 +23,9 @@ export function ExercisesEditor({ exercises, onChange, catalog, weightUnit }) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {exercises.length > 0 && (
-        <ol className="flex flex-col gap-4">
+        <ol className="flex flex-col gap-3">
           {exercises.map((exercise, index) => {
             const path = `exercises.${index}`;
             const label = `exercise ${index + 1}`;
@@ -72,7 +69,8 @@ export function ExercisesEditor({ exercises, onChange, catalog, weightUnit }) {
                 />
                 <TextField
                   path={`${path}.notes`}
-                  label="Notes (optional)"
+                  label="Notes"
+                  optional
                   value={exercise.notes}
                   onChange={(notes) => update(exercise.key, { notes })}
                 />
@@ -173,11 +171,7 @@ function SetRow({ path, label, number, set, onChange, weightUnit, controls }) {
         />
         {controls}
       </div>
-      {error && (
-        <p role="alert" className="pl-6 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FieldError className="mt-1.5 pl-6">{error}</FieldError>}
     </li>
   );
 }

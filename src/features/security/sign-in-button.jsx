@@ -4,7 +4,7 @@ import { FingerprintIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { PendingButton } from "@/components/pending-button";
 import { callPasskey } from "@/features/security/call-passkey";
 import { describePasskeyError } from "@/features/security/passkey-error";
 import { authClient } from "@/lib/auth-client";
@@ -29,10 +29,10 @@ export function SignInButton() {
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <Button size="lg" onClick={signIn} disabled={isPending}>
+      <PendingButton size="lg" onClick={signIn} isPending={isPending}>
         <FingerprintIcon />
         Sign in with passkey
-      </Button>
+      </PendingButton>
       <p role="alert" className="text-center text-sm text-destructive empty:hidden">
         {error}
       </p>

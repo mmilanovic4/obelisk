@@ -1,14 +1,16 @@
 "use client";
 
 import { TriangleAlertIcon } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { FormField, FormFooter } from "@/components/form";
+import { PendingButton } from "@/components/pending-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
@@ -94,34 +96,44 @@ export function ImportForm({ preferences }) {
     });
   }
 
+  const cancel = (
+    <Button asChild variant="outline">
+      <Link href="/fitness/activities">Cancel</Link>
+    </Button>
+  );
+
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
-      <form onSubmit={validate} className="flex flex-col gap-3">
-        <Field>
-          <FieldLabel htmlFor="import-json">JSON</FieldLabel>
-          <Textarea
-            id="import-json"
-            className="field-sizing-fixed h-64 font-mono text-xs md:text-xs"
-            spellCheck={false}
-            autoComplete="off"
-            readOnly={isPending}
-            placeholder='{ "activities": [ … ] }'
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-          />
-          <FieldDescription>
-            Always in kilograms, metres and seconds, whatever your preferences are.
-            Nothing is saved until you confirm.
-          </FieldDescription>
-        </Field>
-        <Button
-          type="submit"
-          variant={review?.preview ? "outline" : "default"}
-          className="self-start"
-          disabled={isPending || !text.trim()}
+    <div className="flex max-w-3xl flex-col gap-6">
+      <form onSubmit={validate} className="flex flex-col gap-4">
+        <FormField
+          path="text"
+          label="JSON"
+          hint="Always in kilograms, metres and seconds. Nothing is saved until you confirm."
         >
-          Validate
-        </Button>
+          {(control) => (
+            <Textarea
+              {...control}
+              className="field-sizing-fixed h-64 font-mono md:text-xs"
+              spellCheck={false}
+              autoComplete="off"
+              readOnly={isPending}
+              placeholder='{ "activities": [ … ] }'
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+            />
+          )}
+        </FormField>
+        <FormFooter>
+          {!review?.preview && cancel}
+          <PendingButton
+            type="submit"
+            variant={review?.preview ? "outline" : "default"}
+            isPending={isPending && !review?.preview}
+            disabled={isPending || !text.trim()}
+          >
+            Validate
+          </PendingButton>
+        </FormFooter>
       </form>
 
       {review?.preview && (
@@ -173,16 +185,14 @@ export function ImportForm({ preferences }) {
       )}
 
       {review?.preview && (
-        <Button
-          size="lg"
-          className="self-start"
-          disabled={isPending}
-          onClick={() => confirm(review)}
-        >
-          {review.mustRetry
-            ? "Retry this confirmation"
-            : `Import ${pluralizeActivities(review.preview.activities.length)}`}
-        </Button>
+        <FormFooter>
+          {cancel}
+          <PendingButton isPending={isPending} onClick={() => confirm(review)}>
+            {review.mustRetry
+              ? "Retry this confirmation"
+              : `Import ${pluralizeActivities(review.preview.activities.length)}`}
+          </PendingButton>
+        </FormFooter>
       )}
     </div>
   );
@@ -304,7 +314,10 @@ function PreviewSection({ preview, resolutions, preferences }) {
             activity.location && nameOf("locations", activity.location),
           ].filter(Boolean);
           return (
-            <li key={index} className="flex flex-col gap-2 rounded-lg border bg-card p-4 text-sm">
+            <li
+              key={index}
+              className="flex flex-col gap-2 rounded-lg border bg-card p-4 text-sm"
+            >
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-medium">{activity.name ?? sportName}</h3>
                 {duplicates[index] && (

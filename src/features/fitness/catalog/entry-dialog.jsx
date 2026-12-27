@@ -3,27 +3,14 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { ColorPicker } from "@/components/color-picker";
+import { CheckboxField, FieldGrid, FormField, TextField } from "@/components/form";
+import { FormDialog } from "@/components/form-dialog";
+import { FieldLegend } from "@/components/ui/field";
 import { saveCatalogEntry } from "@/features/fitness/catalog/actions";
 import { CATALOG } from "@/features/fitness/catalog/config";
-import { DEFAULT_SPORT_COLOR } from "@/features/fitness/sports";
+import { SportIcon } from "@/features/fitness/sport-icon";
+import { DEFAULT_SPORT_COLOR, SPORT_COLORS } from "@/features/fitness/sports";
 import { callAction } from "@/lib/call-action";
 import { slugify } from "@/lib/slug";
 
@@ -31,19 +18,18 @@ export function EntryDialog({ type, entry, onClose }) {
   const { singular, extraFields } = CATALOG[type];
   const [name, setName] = useState(entry?.name ?? "");
   // Null while the slug still follows the name of a new entry.
-  const [slug, setSlug] = useState(entry?.slug ?? null);
+  const [chosenSlug, setChosenSlug] = useState(entry?.slug ?? null);
+  const slug = chosenSlug ?? slugify(name);
   const [extra, setExtra] = useState(() =>
     Object.fromEntries(extraFields.map(({ key }) => [key, entry?.[key] ?? ""])),
   );
-  const [uses, setUses] = useState({
+  const [sport, setSport] = useState({
     usesDistance: entry?.usesDistance ?? true,
     usesExercises: entry?.usesExercises ?? true,
+    color: entry?.color ?? DEFAULT_SPORT_COLOR,
   });
-  const [color, setColor] = useState(entry?.color ?? DEFAULT_SPORT_COLOR);
   const [issues, setIssues] = useState([]);
   const [isPending, startTransition] = useTransition();
-
-  const errorFor = (path) => issues.find((issue) => issue.path === path)?.message;
 
   function submit(event) {
     event.preventDefault();
@@ -51,9 +37,9 @@ export function EntryDialog({ type, entry, onClose }) {
       const result = await callAction(
         saveCatalogEntry(type, entry?.id ?? null, {
           name,
-          slug: slug ?? slugify(name),
+          slug,
           ...extra,
-          ...(type === "sports" && { ...uses, color }),
+          ...(type === "sports" && sport),
         }),
       );
       if (!result.ok) {
@@ -67,116 +53,88 @@ export function EntryDialog({ type, entry, onClose }) {
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !isPending && onClose()}>
-      <DialogContent aria-describedby={undefined}>
-        <form onSubmit={submit}>
-          <fieldset disabled={isPending} className="grid min-w-0 gap-4">
-            <DialogHeader>
-              <DialogTitle>
-                {entry ? "Edit" : "Add"} {singular}
-              </DialogTitle>
-            </DialogHeader>
-            <FieldGroup>
-              <Field data-invalid={!!errorFor("name")}>
-                <FieldLabel htmlFor="entry-name">Name</FieldLabel>
-                <Input
-                  id="entry-name"
-                  value={name}
-                  maxLength={100}
-                  aria-invalid={!!errorFor("name")}
-                  onChange={(event) => setName(event.target.value)}
-                />
-                <FieldError>{errorFor("name")}</FieldError>
-              </Field>
-              <Field data-invalid={!!errorFor("slug")}>
-                <FieldLabel htmlFor="entry-slug">Slug</FieldLabel>
-                <Input
-                  id="entry-slug"
-                  className="font-mono"
-                  value={slug ?? slugify(name)}
-                  maxLength={100}
-                  spellCheck={false}
-                  autoCapitalize="none"
-                  aria-invalid={!!errorFor("slug")}
-                  onChange={(event) => setSlug(event.target.value)}
-                />
-                <FieldDescription>
-                  {entry
-                    ? "JSON imports refer to this slug. It does not change with the name."
-                    : "JSON imports refer to this slug."}
-                </FieldDescription>
-                <FieldError>{errorFor("slug")}</FieldError>
-              </Field>
-              {type === "sports" && (
-                <Field data-invalid={!!errorFor("color")}>
-                  <FieldLabel htmlFor="entry-color">Color</FieldLabel>
-                  <Input
-                    id="entry-color"
-                    type="color"
-                    className="cursor-pointer px-1"
-                    value={color}
-                    aria-invalid={!!errorFor("color")}
-                    onChange={(event) => setColor(event.target.value)}
-                  />
-                  <FieldDescription>
-                    Fills the icon in the activity list, in a darker or lighter shade
-                    where it needs more contrast.
-                  </FieldDescription>
-                  <FieldError>{errorFor("color")}</FieldError>
-                </Field>
-              )}
-              {type === "sports" && (
-                <FieldSet>
-                  <FieldLegend variant="label">Activities can record</FieldLegend>
-                  {[
-                    ["usesDistance", "Distance"],
-                    ["usesExercises", "Exercises with sets"],
-                  ].map(([key, label]) => (
-                    <Field key={key} data-invalid={!!errorFor(key)}>
-                      <FieldLabel className="font-normal">
-                        <input
-                          type="checkbox"
-                          className="size-4 accent-highlight"
-                          checked={uses[key]}
-                          onChange={(event) =>
-                            setUses({ ...uses, [key]: event.target.checked })
-                          }
-                        />
-                        {label}
-                      </FieldLabel>
-                      <FieldError>{errorFor(key)}</FieldError>
-                    </Field>
-                  ))}
-                </FieldSet>
-              )}
-              {extraFields.map((field) => (
-                <Field key={field.key} data-invalid={!!errorFor(field.key)}>
-                  <FieldLabel htmlFor={`entry-${field.key}`}>
-                    {field.label} (optional)
-                  </FieldLabel>
-                  <Input
-                    id={`entry-${field.key}`}
-                    value={extra[field.key]}
-                    aria-invalid={!!errorFor(field.key)}
-                    onChange={(event) =>
-                      setExtra({ ...extra, [field.key]: event.target.value })
-                    }
-                  />
-                  <FieldError>{errorFor(field.key)}</FieldError>
-                </Field>
-              ))}
-            </FieldGroup>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isPending}>
-                Save
-              </Button>
-            </DialogFooter>
-          </fieldset>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      title={`${entry ? "Edit" : "Add"} ${singular}`}
+      size={type === "sports" ? "md" : "sm"}
+      issues={issues}
+      isPending={isPending}
+      onSubmit={submit}
+      onClose={onClose}
+    >
+      <FieldGrid>
+        <TextField
+          path="name"
+          label="Name"
+          span="full"
+          maxLength={100}
+          value={name}
+          onChange={setName}
+        />
+        <TextField
+          path="slug"
+          label="Slug"
+          hint={`Used in JSON imports.${entry ? " Does not change with the name." : ""}`}
+          span="full"
+          className="font-mono"
+          maxLength={100}
+          spellCheck={false}
+          autoCapitalize="none"
+          value={slug}
+          onChange={setChosenSlug}
+        />
+        {type === "sports" && (
+          <SportFields slug={slug} values={sport} onChange={setSport} />
+        )}
+        {extraFields.map(({ key, label }) => (
+          <TextField
+            key={key}
+            path={key}
+            label={label}
+            optional
+            maxLength={100}
+            value={extra[key]}
+            onChange={(value) => setExtra({ ...extra, [key]: value })}
+          />
+        ))}
+      </FieldGrid>
+    </FormDialog>
+  );
+}
+
+const USES = [
+  { key: "usesDistance", label: "Distance" },
+  { key: "usesExercises", label: "Exercises" },
+];
+
+function SportFields({ slug, values, onChange }) {
+  const { color } = values;
+  return (
+    <>
+      <FormField path="color" label="Color" hint="Icon shade adapts for contrast.">
+        {(control) => (
+          <ColorPicker
+            {...control}
+            label="Color"
+            value={color}
+            onChange={(next) => onChange({ ...values, color: next })}
+            presets={SPORT_COLORS}
+            preview={<SportIcon sport={{ slug, color }} />}
+          />
+        )}
+      </FormField>
+      <fieldset>
+        <FieldLegend variant="label">Activities record</FieldLegend>
+        <div className="flex gap-4">
+          {USES.map(({ key, label }) => (
+            <CheckboxField
+              key={key}
+              label={label}
+              checked={values[key]}
+              onChange={(checked) => onChange({ ...values, [key]: checked })}
+            />
+          ))}
+        </div>
+      </fieldset>
+    </>
   );
 }

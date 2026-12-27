@@ -1,3 +1,5 @@
+import { fromChannels, toChannels } from "@/lib/color";
+
 /**
  * The color of a hovered table row (--muted in globals.css). Of all the surfaces a
  * badge is drawn on, it leaves the least contrast in either theme.
@@ -6,9 +8,6 @@ const SURFACES = { light: "#F1F5F9", dark: "#1A2740" };
 
 /** What WCAG 2.2 requires of graphics (success criterion 1.4.11). */
 const MIN_CONTRAST = 3;
-
-const toChannels = (hex) =>
-  [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
 
 function luminance(hex) {
   const [red, green, blue] = toChannels(hex).map((channel) => {
@@ -25,12 +24,9 @@ export function contrast(a, b) {
 
 /** Moves a color towards black or white, by a share between 0 and 1. */
 function shade(hex, target, share) {
-  const channels = toChannels(hex).map((channel) =>
-    Math.round(channel + (target - channel) * share)
-      .toString(16)
-      .padStart(2, "0"),
+  return fromChannels(
+    toChannels(hex).map((channel) => channel + (target - channel) * share),
   );
-  return `#${channels.join("")}`.toUpperCase();
 }
 
 /** Returns the color itself, or the closest shade that stands out from the surface. */

@@ -3,8 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { FieldGrid, Form, FormActions, FormField, FormFooter } from "@/components/form";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { savePreferences } from "@/features/preferences/actions";
 
@@ -20,7 +19,6 @@ const FIELDS = [
   {
     key: "measurementSystem",
     label: "Measurement system",
-    description: "Used to display and enter weights and distances.",
     options: { METRIC: "Metric (kg, km)", IMPERIAL: "Imperial (lb, mi)" },
   },
   { key: "dateFormat", label: "Date format", options: DATE_FORMATS },
@@ -48,36 +46,30 @@ export function PreferencesForm({ preferences }) {
   }
 
   return (
-    <form onSubmit={submit} className="max-w-md">
-      <fieldset disabled={isPending} className="flex min-w-0 flex-col gap-6">
-        <FieldGroup>
-          {FIELDS.map((field) => (
-            <Field key={field.key}>
-              <FieldLabel htmlFor={field.key}>{field.label}</FieldLabel>
+    <Form isPending={isPending} onSubmit={submit} className="max-w-xl">
+      <FieldGrid>
+        {FIELDS.map(({ key, label, options }) => (
+          <FormField key={key} path={key} label={label}>
+            {(control) => (
               <NativeSelect
-                id={field.key}
+                {...control}
                 className="w-full"
-                value={values[field.key]}
-                onChange={(event) =>
-                  setValues({ ...values, [field.key]: event.target.value })
-                }
+                value={values[key]}
+                onChange={(event) => setValues({ ...values, [key]: event.target.value })}
               >
-                {Object.entries(field.options).map(([value, label]) => (
+                {Object.entries(options).map(([value, text]) => (
                   <NativeSelectOption key={value} value={value}>
-                    {label}
+                    {text}
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
-              {"description" in field && (
-                <FieldDescription>{field.description}</FieldDescription>
-              )}
-            </Field>
-          ))}
-        </FieldGroup>
-        <Button type="submit" className="self-start" disabled={isPending}>
-          Save
-        </Button>
-      </fieldset>
-    </form>
+            )}
+          </FormField>
+        ))}
+      </FieldGrid>
+      <FormFooter>
+        <FormActions isPending={isPending} />
+      </FormFooter>
+    </Form>
   );
 }

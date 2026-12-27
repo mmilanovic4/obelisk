@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { DateInput } from "@/components/date-input";
+import { PendingButton } from "@/components/pending-button";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -92,10 +93,10 @@ export function ActivityFiltersForm({ filters, sports, dateFormat }) {
           {invalid.includes(key) && <FieldError>Not a valid date.</FieldError>}
         </Field>
       ))}
-      <div className="col-span-2 flex gap-2 lg:col-span-1 lg:pt-7">
-        <Button type="submit" variant="secondary" disabled={isPending}>
+      <div className="col-span-2 flex gap-2 lg:col-span-1 lg:pt-6.5">
+        <PendingButton type="submit" variant="secondary" isPending={isPending}>
           Apply
-        </Button>
+        </PendingButton>
         {isFiltered && (
           <Button asChild variant="ghost">
             <Link href="/fitness/activities">Clear filters</Link>

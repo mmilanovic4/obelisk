@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { PendingButton } from "@/components/pending-button";
 import { Button } from "@/components/ui/button";
 import { startSetup } from "@/features/security/actions";
 import { callPasskey } from "@/features/security/call-passkey";
@@ -93,10 +94,10 @@ export function SetupPasskey() {
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <Button size="lg" onClick={register} disabled={status !== "ready"}>
+      <PendingButton size="lg" onClick={register} isPending={status !== "ready"}>
         <FingerprintIcon />
         Create passkey
-      </Button>
+      </PendingButton>
       <Message>{error}</Message>
     </div>
   );

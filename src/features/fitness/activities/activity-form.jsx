@@ -1,25 +1,26 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { DateInput } from "@/components/date-input";
+import {
+  FieldGrid,
+  Form,
+  FormActions,
+  FormField,
+  FormFooter,
+  TextField,
+} from "@/components/form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { createActivity, editActivity } from "@/features/fitness/activities/actions";
 import { calculateElapsed } from "@/features/fitness/activities/elapsed";
 import { ExercisesEditor } from "@/features/fitness/activities/exercises-editor";
-import {
-  DurationField,
-  FormField,
-  IssuesContext,
-  TextField,
-} from "@/features/fitness/activities/form-fields";
+import { DurationField } from "@/features/fitness/activities/form-fields";
 import {
   toActivityInput,
   toDurationText,
@@ -42,7 +43,6 @@ export function ActivityForm({
   preferences: initialPreferences,
 }) {
   const router = useRouter();
-  const formRef = useRef(null);
   // The page can receive a newer version, or other preferences, while the form
   // still shows these.
   const [activity] = useState(initialActivity);
@@ -93,17 +93,15 @@ export function ActivityForm({
   const timezone = state.timezone ?? timezones?.current ?? "";
   const { dateFormat, timeFormat, measurementSystem } = state.preferences;
   const timePlaceholder = formatTime("18:30", timeFormat);
+  const startTime = parseTime(state.startTime);
+  const endTime = parseTime(state.endTime);
+  const endsNextDay = startTime && endTime && endTime < startTime;
   const elapsed = calculateElapsed({
     date: parseDate(state.date, dateFormat),
-    startTime: parseTime(state.startTime),
-    endTime: parseTime(state.endTime),
+    startTime,
+    endTime,
     timezone,
   });
-
-  useEffect(() => {
-    if (!issues.length) return;
-    formRef.current?.querySelector("[aria-invalid=true]")?.focus();
-  }, [issues]);
 
   function submit(event) {
     event.preventDefault();
@@ -134,226 +132,222 @@ export function ActivityForm({
   }
 
   return (
-    <IssuesContext value={issues}>
-      <form ref={formRef} noValidate onSubmit={submit} className="max-w-2xl">
-        <fieldset disabled={isFrozen} className="flex min-w-0 flex-col gap-10">
-          <FieldSet>
-            <FieldLegend>General information</FieldLegend>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField path="idSport" label="Sport">
-                {(control) => (
-                  <CatalogCombobox
-                    {...control}
-                    type="sports"
-                    catalog={catalog}
-                    value={state.idSport}
-                    onChange={(idSport) => update({ idSport })}
-                  />
-                )}
-              </FormField>
-              <TextField
-                path="name"
-                label="Name (optional)"
-                placeholder={sport?.name}
-                maxLength={120}
-                value={state.name}
-                onChange={(name) => update({ name })}
-              />
-              <FormField path="idLocation" label="Location (optional)">
-                {(control) => (
-                  <CatalogCombobox
-                    {...control}
-                    clearable
-                    type="locations"
-                    catalog={catalog}
-                    value={state.idLocation}
-                    onChange={(idLocation) => update({ idLocation })}
-                  />
-                )}
-              </FormField>
-            </div>
-            <FormField path="notes" label="Notes (optional)">
-              {(control) => (
-                <Textarea
-                  {...control}
-                  value={state.notes}
-                  onChange={(event) => update({ notes: event.target.value })}
-                />
-              )}
-            </FormField>
-          </FieldSet>
-
-          <FieldSet>
-            <FieldLegend>Date and time</FieldLegend>
-            <FieldDescription>
-              Only the date is required. An end time earlier than the start time means the
-              next day. With both times, the duration is calculated. Shorten it if there
-              were breaks.
-            </FieldDescription>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField path="date" label="Date">
-                {(control) => (
-                  <DateInput
-                    {...control}
-                    format={dateFormat}
-                    value={state.date}
-                    onChange={(date) => update({ date })}
-                  />
-                )}
-              </FormField>
-              <DurationField
-                path="duration"
-                label="Duration (optional)"
-                value={state.duration ?? toDurationText(elapsed)}
-                onChange={(duration) => update({ duration })}
-                hint={
-                  elapsed !== null && (
-                    <DurationHint
-                      elapsed={elapsed}
-                      duration={state.duration}
-                      onReset={() => update({ duration: null })}
-                    />
-                  )
-                }
-              />
-              <TextField
-                path="startTime"
-                label="Start time (optional)"
-                placeholder={timePlaceholder}
-                value={state.startTime}
-                onChange={(startTime) => update({ startTime })}
-              />
-              <TextField
-                path="endTime"
-                label="End time (optional)"
-                placeholder={timePlaceholder}
-                value={state.endTime}
-                onChange={(endTime) => update({ endTime })}
-              />
-              <FormField path="timezone" label="Timezone">
-                {(control) => (
-                  <NativeSelect
-                    {...control}
-                    className="w-full"
-                    value={timezone}
-                    onChange={(event) => update({ timezone: event.target.value })}
-                  >
-                    {[...new Set([timezone, ...(timezones?.all ?? [])])]
-                      .sort()
-                      .map((name) => (
-                        <NativeSelectOption key={name} value={name}>
-                          {name.replaceAll("_", " ")}
-                        </NativeSelectOption>
-                      ))}
-                  </NativeSelect>
-                )}
-              </FormField>
-            </div>
-          </FieldSet>
-
-          {showDistance && (
-            <FieldSet>
-              <FieldLegend>Distance</FieldLegend>
-              {sport && !sport.usesDistance && (
-                <UnusedNotice sport={sport.name} what="a distance" />
-              )}
-              <div className="sm:max-w-1/2 sm:pr-2">
-                <TextField
-                  path="distance"
-                  label={`Distance in ${unitSymbol("distance", measurementSystem)} (optional)`}
-                  inputMode="decimal"
-                  value={state.distance}
-                  onChange={(distance) => update({ distance })}
-                />
-              </div>
-            </FieldSet>
-          )}
-
-          {showExercises && (
-            <FieldSet>
-              <FieldLegend>Exercises</FieldLegend>
-              {sport && !sport.usesExercises && (
-                <UnusedNotice sport={sport.name} what="exercises" />
-              )}
-              <ExercisesEditor
-                exercises={state.exercises}
-                onChange={updateList("exercises")}
+    <Form issues={issues} isPending={isFrozen} onSubmit={submit} className="max-w-2xl">
+      <FieldSet>
+        <FieldLegend>General information</FieldLegend>
+        <FieldGrid>
+          <FormField path="idSport" label="Sport">
+            {(control) => (
+              <CatalogCombobox
+                {...control}
+                type="sports"
                 catalog={catalog}
-                weightUnit={unitSymbol("weight", measurementSystem)}
+                value={state.idSport}
+                onChange={(idSport) => update({ idSport })}
               />
-            </FieldSet>
-          )}
-
-          <FieldSet>
-            <FieldLegend>Device recordings</FieldLegend>
-            <FieldDescription>
-              Optional. What a watch recorded is kept apart from the activity itself.
-            </FieldDescription>
-            <RecordingsEditor
-              recordings={state.recordings}
-              onChange={updateList("recordings")}
-              catalog={catalog}
-              timePlaceholder={timePlaceholder}
+            )}
+          </FormField>
+          <TextField
+            path="name"
+            label="Name"
+            optional
+            placeholder={sport?.name}
+            maxLength={120}
+            value={state.name}
+            onChange={(name) => update({ name })}
+          />
+          <FormField path="idLocation" label="Location" optional>
+            {(control) => (
+              <CatalogCombobox
+                {...control}
+                clearable
+                type="locations"
+                catalog={catalog}
+                value={state.idLocation}
+                onChange={(idLocation) => update({ idLocation })}
+              />
+            )}
+          </FormField>
+          {showDistance && (
+            <TextField
+              path="distance"
+              label="Distance"
+              unit={unitSymbol("distance", measurementSystem)}
+              optional
+              hint={
+                sport &&
+                !sport.usesDistance && (
+                  <UnusedNotice sport={sport.name} what="a distance" />
+                )
+              }
+              inputMode="decimal"
+              value={state.distance}
+              onChange={(distance) => update({ distance })}
             />
-          </FieldSet>
-
-          {issues.length > 0 && (
-            <Alert variant="destructive">
-              <AlertTitle>The activity was not saved</AlertTitle>
-              <AlertDescription>
-                <ul className="list-disc pl-4">
-                  {[...new Set(issues.map((issue) => issue.message))].map((message) => (
-                    <li key={message}>{message}</li>
-                  ))}
-                </ul>
-              </AlertDescription>
-            </Alert>
           )}
+          <FormField path="notes" label="Notes" optional span="full">
+            {(control) => (
+              <Textarea
+                {...control}
+                value={state.notes}
+                onChange={(event) => update({ notes: event.target.value })}
+              />
+            )}
+          </FormField>
+        </FieldGrid>
+      </FieldSet>
 
-          {failure && (
-            <Alert variant="destructive">
-              <AlertTitle>
-                {failure.isUncertain
-                  ? "It is not known whether the activity was saved"
-                  : "The activity was not saved"}
-              </AlertTitle>
-              <AlertDescription>
-                <p>{failure.message}</p>
-                {activity && (
-                  <p>
-                    What you entered is still here.{" "}
-                    <a href={`/fitness/activities/${id}`} target="_blank">
-                      Open the activity in a new tab
-                    </a>{" "}
-                    to compare it with what is saved now, and edit it from there.
-                  </p>
-                )}
-              </AlertDescription>
-            </Alert>
-          )}
-
-          <div className="flex gap-2">
-            <Button type="submit" disabled={isFrozen || isCreating}>
-              {isFrozen ? "Saving…" : "Save activity"}
-            </Button>
-            <Button asChild variant="outline">
-              <Link
-                href={
-                  activity ? `/fitness/activities/${activity.id}` : "/fitness/activities"
-                }
+      <FieldSet>
+        <FieldLegend>Date and time</FieldLegend>
+        <FieldGrid>
+          <FormField path="date" label="Date">
+            {(control) => (
+              <DateInput
+                {...control}
+                format={dateFormat}
+                value={state.date}
+                onChange={(date) => update({ date })}
+              />
+            )}
+          </FormField>
+          <TextField
+            path="startTime"
+            label="Start"
+            optional
+            span="narrow"
+            placeholder={timePlaceholder}
+            value={state.startTime}
+            onChange={(startTime) => update({ startTime })}
+          />
+          <TextField
+            path="endTime"
+            label="End"
+            optional
+            hint={endsNextDay && "On the next day."}
+            span="narrow"
+            placeholder={timePlaceholder}
+            value={state.endTime}
+            onChange={(endTime) => update({ endTime })}
+          />
+          <DurationField
+            path="duration"
+            label="Duration"
+            optional
+            value={state.duration ?? toDurationText(elapsed)}
+            onChange={(duration) => update({ duration })}
+            hint={
+              elapsed !== null && (
+                <DurationHint
+                  elapsed={elapsed}
+                  duration={state.duration}
+                  onReset={() => update({ duration: null })}
+                />
+              )
+            }
+          />
+          <FormField path="timezone" label="Timezone">
+            {(control) => (
+              <NativeSelect
+                {...control}
+                className="w-full"
+                value={timezone}
+                onChange={(event) => update({ timezone: event.target.value })}
               >
-                Cancel
-              </Link>
-            </Button>
-          </div>
-        </fieldset>
-      </form>
-    </IssuesContext>
+                {[...new Set([timezone, ...(timezones?.all ?? [])])]
+                  .sort()
+                  .map((name) => (
+                    <NativeSelectOption key={name} value={name}>
+                      {name.replaceAll("_", " ")}
+                    </NativeSelectOption>
+                  ))}
+              </NativeSelect>
+            )}
+          </FormField>
+        </FieldGrid>
+      </FieldSet>
+
+      {showExercises && (
+        <FieldSet>
+          <FieldLegend>Exercises</FieldLegend>
+          {sport && !sport.usesExercises && (
+            <FieldDescription>
+              <UnusedNotice sport={sport.name} what="exercises" />
+            </FieldDescription>
+          )}
+          <ExercisesEditor
+            exercises={state.exercises}
+            onChange={updateList("exercises")}
+            catalog={catalog}
+            weightUnit={unitSymbol("weight", measurementSystem)}
+          />
+        </FieldSet>
+      )}
+
+      <FieldSet>
+        <FieldLegend>Device recordings</FieldLegend>
+        <FieldDescription>
+          What a watch recorded, kept apart from the activity. Only the device is
+          required.
+        </FieldDescription>
+        <RecordingsEditor
+          recordings={state.recordings}
+          onChange={updateList("recordings")}
+          catalog={catalog}
+          timePlaceholder={timePlaceholder}
+        />
+      </FieldSet>
+
+      {issues.length > 0 && (
+        <Alert variant="destructive">
+          <AlertTitle>The activity was not saved</AlertTitle>
+          <AlertDescription>
+            <ul className="list-disc pl-4">
+              {[...new Set(issues.map((issue) => issue.message))].map((message) => (
+                <li key={message}>{message}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {failure && (
+        <Alert variant="destructive">
+          <AlertTitle>
+            {failure.isUncertain
+              ? "It is not known whether the activity was saved"
+              : "The activity was not saved"}
+          </AlertTitle>
+          <AlertDescription>
+            <p>{failure.message}</p>
+            {activity && (
+              <p>
+                What you entered is still here.{" "}
+                <a href={`/fitness/activities/${id}`} target="_blank">
+                  Open the activity in a new tab
+                </a>{" "}
+                to compare it with what is saved now, and edit it from there.
+              </p>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <FormFooter>
+        <FormActions
+          submitLabel="Save activity"
+          isPending={isFrozen}
+          disabled={isCreating}
+          cancelHref={
+            activity ? `/fitness/activities/${activity.id}` : "/fitness/activities"
+          }
+        />
+      </FormFooter>
+    </Form>
   );
 }
 
 function DurationHint({ elapsed, duration, onReset }) {
-  if (!duration) return "Calculated from the start and end time.";
+  if (!duration) return "From start to end. Shorten it if there were breaks.";
   const isEmpty = Object.values(duration).every((text) => !text.trim());
   return (
     <>
@@ -372,8 +366,8 @@ function DurationHint({ elapsed, duration, onReset }) {
 
 function UnusedNotice({ sport, what }) {
   return (
-    <p className="text-sm text-destructive">
+    <span className="text-destructive">
       {sport} does not use {what}. Remove it or choose another sport.
-    </p>
+    </span>
   );
 }

@@ -6,17 +6,11 @@ import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { TextField } from "@/components/form";
+import { FormDialog } from "@/components/form-dialog";
+import { PendingButton } from "@/components/pending-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { removePasskey, renamePasskey } from "@/features/security/actions";
 import { callPasskey } from "@/features/security/call-passkey";
 import {
@@ -99,24 +93,24 @@ export function PasskeyManager({ passkeys, canManageFor }) {
       </ul>
 
       {canManage ? (
-        <Button
+        <PendingButton
           className="self-start"
-          disabled={isPending}
+          isPending={isPending}
           onClick={() =>
             run((options) => authClient.passkey.addPasskey({}, options), "Passkey added.")
           }
         >
           <PlusIcon />
           Add passkey
-        </Button>
+        </PendingButton>
       ) : (
         <div className="flex flex-col items-start gap-2">
           <p className="text-sm text-muted-foreground">
             Confirm your passkey to add or remove passkeys during the next five minutes.
           </p>
-          <Button
+          <PendingButton
             variant="outline"
-            disabled={isPending}
+            isPending={isPending}
             onClick={() =>
               run(
                 (options) => authClient.signIn.passkey({}, options),
@@ -125,7 +119,7 @@ export function PasskeyManager({ passkeys, canManageFor }) {
             }
           >
             Confirm passkey
-          </Button>
+          </PendingButton>
         </div>
       )}
 
@@ -136,7 +130,7 @@ export function PasskeyManager({ passkeys, canManageFor }) {
 
 function RenameDialog({ passkey, onClose }) {
   const [name, setName] = useState(passkey.name);
-  const [error, setError] = useState(null);
+  const [issues, setIssues] = useState([]);
   const [isPending, startTransition] = useTransition();
 
   function submit(event) {
@@ -144,7 +138,8 @@ function RenameDialog({ passkey, onClose }) {
     startTransition(async () => {
       const result = await callAction(renamePasskey({ id: passkey.id, name }));
       if (!result.ok) {
-        setError(result.issues[0]?.message ?? result.message);
+        setIssues(result.issues);
+        if (!result.issues.length) toast.error(result.message);
         return;
       }
       toast.success("Passkey renamed.");
@@ -153,35 +148,20 @@ function RenameDialog({ passkey, onClose }) {
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !isPending && onClose()}>
-      <DialogContent aria-describedby={undefined}>
-        <form onSubmit={submit}>
-          <fieldset disabled={isPending} className="grid min-w-0 gap-4">
-            <DialogHeader>
-              <DialogTitle>Rename passkey</DialogTitle>
-            </DialogHeader>
-            <Field data-invalid={!!error}>
-              <FieldLabel htmlFor="passkey-name">Name</FieldLabel>
-              <Input
-                id="passkey-name"
-                value={name}
-                maxLength={60}
-                aria-invalid={!!error}
-                onChange={(event) => setName(event.target.value)}
-              />
-              {error && <FieldError>{error}</FieldError>}
-            </Field>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isPending}>
-                Save
-              </Button>
-            </DialogFooter>
-          </fieldset>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      title="Rename passkey"
+      issues={issues}
+      isPending={isPending}
+      onSubmit={submit}
+      onClose={onClose}
+    >
+      <TextField
+        path="name"
+        label="Name"
+        maxLength={60}
+        value={name}
+        onChange={setName}
+      />
+    </FormDialog>
   );
 }
