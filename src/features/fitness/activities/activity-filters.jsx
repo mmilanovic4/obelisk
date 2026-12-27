@@ -35,6 +35,7 @@ export function ActivityFiltersForm({
   isFiltered,
   timezone,
   sports,
+  labels,
   dateFormat,
 }) {
   const router = useRouter();
@@ -42,6 +43,7 @@ export function ActivityFiltersForm({
   const [values, setValues] = useState({
     q: filters.q ?? "",
     sport: filters.sport ?? "",
+    label: filters.label ?? "",
     period: filters.period ?? (filters.from || filters.to ? CUSTOM : ""),
     from: filters.from ? formatDate(filters.from, dateFormat) : "",
     to: filters.to ? formatDate(filters.to, dateFormat) : "",
@@ -51,7 +53,7 @@ export function ActivityFiltersForm({
   // The calendar hides the period, but keeps it for the other views.
   const isCalendar = view === "calendar";
   const kept = isCalendar
-    ? { ...filters, q: undefined, sport: undefined, page: undefined }
+    ? { ...filters, q: undefined, sport: undefined, label: undefined, page: undefined }
     : { view, month, day };
   const isCustom = !isCalendar && values.period === CUSTOM;
   const dependsOnToday = isCalendar || !!filters.period;
@@ -63,8 +65,8 @@ export function ActivityFiltersForm({
 
   function submit(event) {
     event.preventDefault();
-    const { q, sport, period } = values;
-    const next = { ...kept, q: q.trim(), sport };
+    const { q, sport, label, period } = values;
+    const next = { ...kept, q: q.trim(), sport, label };
     if (!isCalendar && !isCustom) {
       next.period = period;
       if (period) sendTimezone();
@@ -86,11 +88,10 @@ export function ActivityFiltersForm({
       role="search"
       onSubmit={submit}
       className={cn(
-        "grid grid-cols-2 items-start gap-3",
-        isCalendar
-          ? "lg:grid-cols-[2fr_1.5fr_auto]"
-          : // Both dates start a second row, so that they stay next to each other.
-            ["sm:grid-cols-3", !isCustom && "lg:grid-cols-[2fr_1.5fr_1.5fr_auto]"],
+        // A custom period starts the second row, so that its dates stay next to it.
+        "grid grid-cols-2 items-start gap-3 sm:grid-cols-3",
+        isCalendar && "lg:grid-cols-[2fr_1.5fr_1.5fr_auto]",
+        !isCalendar && !isCustom && "xl:grid-cols-[1.7fr_1fr_1fr_1fr_auto]",
       )}
     >
       <Field className="max-sm:col-span-2">
@@ -99,12 +100,12 @@ export function ActivityFiltersForm({
           id="filter-q"
           type="search"
           maxLength={MAX_SEARCH_LENGTH}
-          placeholder="Name, exercise, location, notes"
+          placeholder="Name, exercise, location, label, notes"
           value={values.q}
           onChange={(event) => setValues({ ...values, q: event.target.value })}
         />
       </Field>
-      <Field className={cn(isCalendar && "max-sm:col-span-2")}>
+      <Field>
         <FieldLabel htmlFor="filter-sport">Sport</FieldLabel>
         <NativeSelect
           id="filter-sport"
@@ -120,8 +121,24 @@ export function ActivityFiltersForm({
           ))}
         </NativeSelect>
       </Field>
+      <Field>
+        <FieldLabel htmlFor="filter-label">Label</FieldLabel>
+        <NativeSelect
+          id="filter-label"
+          className="w-full"
+          value={values.label}
+          onChange={(event) => setValues({ ...values, label: event.target.value })}
+        >
+          <NativeSelectOption value="">All labels</NativeSelectOption>
+          {labels.map((label) => (
+            <NativeSelectOption key={label.id} value={label.slug}>
+              {label.name}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </Field>
       {!isCalendar && (
-        <Field>
+        <Field className="max-sm:col-span-2">
           <FieldLabel htmlFor="filter-period">Period</FieldLabel>
           <NativeSelect
             id="filter-period"
@@ -155,7 +172,13 @@ export function ActivityFiltersForm({
             {invalid.includes(key) && <FieldError>Not a valid date.</FieldError>}
           </Field>
         ))}
-      <div className="col-span-full flex gap-2 lg:col-span-1 lg:pt-6.5">
+      <div
+        className={cn(
+          "col-span-full flex gap-2",
+          isCalendar && "lg:col-span-1 lg:pt-6.5",
+          !isCalendar && !isCustom && "sm:col-span-2 sm:pt-6.5 xl:col-span-1",
+        )}
+      >
         <PendingButton type="submit" variant="secondary" isPending={isPending}>
           Apply
         </PendingButton>

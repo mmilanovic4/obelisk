@@ -15,10 +15,12 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { CATALOG, CATALOG_TYPES } from "@/features/fitness/catalog/config";
+import { DEFAULT_COLOR } from "@/features/fitness/colors";
 import { confirmImport, previewImport } from "@/features/fitness/import/actions";
 import { IMPORT_TOO_LARGE, isImportTooLarge } from "@/features/fitness/import/config";
 import { findDuplicates } from "@/features/fitness/import/duplicates";
 
+import { LabelList } from "@/features/fitness/label-badge";
 import { callAction } from "@/lib/call-action";
 import { formatDate, formatDuration, formatTime } from "@/lib/datetime";
 import { titleFromSlug } from "@/lib/slug";
@@ -267,10 +269,20 @@ function PreviewSection({ preview, resolutions, preferences }) {
 
   const choices = new Map(resolutions.map((item) => [`${item.type}:${item.slug}`, item]));
 
-  const nameOf = (type, slug) => {
+  /** The entry that a slug stands for, which may be a new one. */
+  const entryOf = (type, slug) => {
     const resolution = choices.get(`${type}:${slug}`);
-    if (resolution.action === "create") return resolution.name;
-    return preview.options[type].find((option) => option.id === resolution.id)?.name;
+    if (resolution.action === "create") return { slug, name: resolution.name };
+    return preview.options[type].find((option) => option.id === resolution.id);
+  };
+  const nameOf = (type, slug) => entryOf(type, slug)?.name;
+  /** Several slugs can stand for the same label. */
+  const labelsOf = (slugs) => {
+    const labels = slugs.map((slug) => ({
+      color: DEFAULT_COLOR,
+      ...entryOf("labels", slug),
+    }));
+    return [...new Map(labels.map((label) => [label.slug, label])).values()];
   };
 
   const duplicates = findDuplicates(preview.activities, preview.saved, (type, slug) => {
@@ -328,6 +340,7 @@ function PreviewSection({ preview, resolutions, preferences }) {
                       : "Possible duplicate within this import"}
                   </Badge>
                 )}
+                <LabelList labels={labelsOf(activity.labels)} />
               </div>
               <p className="text-muted-foreground tabular-nums">{facts.join(" · ")}</p>
               {activity.exercises.length > 0 && (

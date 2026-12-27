@@ -1,4 +1,4 @@
-export const CATALOG_TYPES = ["sports", "exercises", "locations", "devices"];
+export const CATALOG_TYPES = ["sports", "exercises", "locations", "devices", "labels"];
 
 export const CATALOG = {
   sports: { label: "Sports", singular: "sport", extraFields: [] },
@@ -12,6 +12,7 @@ export const CATALOG = {
       { key: "model", label: "Model" },
     ],
   },
+  labels: { label: "Labels", singular: "label", extraFields: [] },
 };
 
 export const isCatalogType = (value) => CATALOG_TYPES.includes(value);

@@ -18,6 +18,7 @@ import {
 import { deleteCatalogEntry } from "@/features/fitness/catalog/actions";
 import { CATALOG } from "@/features/fitness/catalog/config";
 import { EntryDialog } from "@/features/fitness/catalog/entry-dialog";
+import { LabelBadge } from "@/features/fitness/label-badge";
 import { SportIcon } from "@/features/fitness/sport-icon";
 
 export function CatalogManager({ type, entries }) {
@@ -83,6 +84,8 @@ export function CatalogManager({ type, entries }) {
                       <SportIcon sport={entry} />
                       {entry.name}
                     </div>
+                  ) : type === "labels" ? (
+                    <LabelBadge label={entry} />
                   ) : (
                     entry.name
                   )}

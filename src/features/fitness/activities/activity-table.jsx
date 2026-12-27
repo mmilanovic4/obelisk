@@ -8,6 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { LabelList } from "@/features/fitness/label-badge";
 import { SportIcon } from "@/features/fitness/sport-icon";
 import { formatDate, formatDuration, formatWeekday } from "@/lib/datetime";
 import { formatCalories, formatMeasurement } from "@/lib/units";
@@ -33,12 +34,15 @@ function ActivityRow({ activity, preferences, showDate }) {
             <SportIcon sport={sport} />
           </div>
           <div className="min-w-0">
-            <Link
-              href={`/fitness/activities/${activity.id}`}
-              className="font-medium after:absolute after:inset-0"
-            >
-              {[sport.name, activity.name].filter(Boolean).join(" - ")}
-            </Link>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <Link
+                href={`/fitness/activities/${activity.id}`}
+                className="font-medium after:absolute after:inset-0"
+              >
+                {[sport.name, activity.name].filter(Boolean).join(" - ")}
+              </Link>
+              <LabelList labels={activity.labels} className="max-sm:mb-1" />
+            </div>
             {locationName && (
               <p className="text-muted-foreground group-hover:text-foreground/80">
                 {locationName}

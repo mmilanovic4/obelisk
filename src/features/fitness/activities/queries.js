@@ -38,6 +38,7 @@ const urlSchema = z.object({
     .optional()
     .catch(undefined),
   sport: single,
+  label: single,
   period: z.enum(Object.keys(PERIODS)).optional().catch(undefined),
   from: isoDate,
   to: isoDate,
@@ -67,11 +68,12 @@ const toIsoDate = (date) => date.toISOString().slice(0, 10);
 /** Prisma passes these on to LIKE, where they would match any text. */
 const escapeLike = (text) => text.replace(/[\\%_]/g, "\\$&");
 
-function toWhere(idUser, { q, sport, from, to }) {
+function toWhere(idUser, { q, sport, label, from, to }) {
   const contains = { contains: q && escapeLike(q), mode: "insensitive" };
   return {
     idUser,
     ...(sport && { sport: { slug: sport } }),
+    ...(label && { labels: { some: { label: { slug: label } } } }),
     ...((from || to) && {
       date: {
         ...(from && { gte: new Date(from) }),
@@ -85,10 +87,20 @@ function toWhere(idUser, { q, sport, from, to }) {
         { sport: { name: contains } },
         { location: { name: contains } },
         { exercises: { some: { exercise: { name: contains } } } },
+        { labels: { some: { label: { name: contains } } } },
       ],
     }),
   };
 }
+
+const option = { select: { id: true, name: true, slug: true } };
+
+/** The labels of an activity, always in the same order. */
+const labels = {
+  orderBy: { label: { name: "asc" } },
+  select: { label: { select: { ...option.select, color: true } } },
+};
+const toLabels = (rows) => rows.map((row) => row.label);
 
 async function findActivities(where, range) {
   const rows = await db.activity.findMany({
@@ -108,6 +120,7 @@ async function findActivities(where, range) {
       distance: true,
       sport: { select: { name: true, slug: true, color: true } },
       location: { select: { name: true } },
+      labels,
       recordings: { select: { idDevice: true, calories: true } },
       _count: { select: { exercises: true } },
     },
@@ -117,6 +130,7 @@ async function findActivities(where, range) {
     name: row.name,
     sport: row.sport,
     locationName: row.location?.name ?? null,
+    labels: toLabels(row.labels),
     date: toIsoDate(row.date),
     duration: row.duration,
     distance: row.distance?.toNumber() ?? null,
@@ -210,8 +224,6 @@ export async function listActivities(idUser, filters) {
   };
 }
 
-const option = { select: { id: true, name: true, slug: true } };
-
 /** Returns a plain object that can be passed to client components. */
 export async function getActivity(idUser, id) {
   if (!z.uuid().safeParse(id).success) return null;
@@ -220,6 +232,7 @@ export async function getActivity(idUser, id) {
     include: {
       sport: option,
       location: option,
+      labels,
       exercises: {
         orderBy: { position: "asc" },
         include: { exercise: option, sets: { orderBy: { position: "asc" } } },
@@ -239,6 +252,7 @@ export async function getActivity(idUser, id) {
     name: row.name,
     sport: row.sport,
     location: row.location,
+    labels: toLabels(row.labels),
     date: toIsoDate(row.date),
     startTime: toLocalTime(startedAt, timezone),
     endTime: toLocalTime(endedAt, timezone),

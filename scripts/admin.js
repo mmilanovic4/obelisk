@@ -8,7 +8,7 @@ const USAGE = `Usage:
   npm run admin -- create-user --name "Full Name" --email you@example.com
   npm run admin -- setup-link [--revoke-passkeys]
 
-create-user   Creates the account, seeds its sports and prints a setup link.
+create-user   Creates the account, seeds its sports and labels and prints a setup link.
 setup-link    Prints a new setup link for the existing account. Use it when the
               previous link expired or when every passkey has been lost.
               --revoke-passkeys also deletes all passkeys and sessions.

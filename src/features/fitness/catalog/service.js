@@ -4,13 +4,14 @@ import { CATALOG } from "@/features/fitness/catalog/config";
 import { db } from "@/lib/db";
 import { isReferenceViolation, isUniqueViolation, UserError } from "@/lib/errors";
 
-/** The four models share the operations used here, but not a common type. */
+/** The five models share the operations used here, but not a common type. */
 export const getDelegate = (client, type) =>
   ({
     sports: client.sport,
     exercises: client.exercise,
     locations: client.location,
     devices: client.device,
+    labels: client.label,
   })[type];
 
 const missing = (type) =>

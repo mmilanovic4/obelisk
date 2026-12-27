@@ -32,6 +32,8 @@ import { useTimezones } from "@/features/fitness/activities/timezones";
 import { saveCatalogEntry } from "@/features/fitness/catalog/actions";
 import { CatalogCombobox } from "@/features/fitness/catalog/catalog-combobox";
 import { CATALOG } from "@/features/fitness/catalog/config";
+import { LabelsCombobox } from "@/features/fitness/catalog/labels-combobox";
+import { DEFAULT_COLOR } from "@/features/fitness/colors";
 
 import { callAction } from "@/lib/call-action";
 import { formatDuration, formatTime, parseDate, parseTime } from "@/lib/datetime";
@@ -76,9 +78,12 @@ export function ActivityForm({
         toast.error(result.message);
         return;
       }
-      // A sport added here can record both until it is changed in the catalog.
-      const uses = type === "sports" && { usesDistance: true, usesExercises: true };
-      const option = { id: result.data.id, ...entry, ...uses };
+      // What the entry has until it is changed in the catalog.
+      const defaults = {
+        sports: { usesDistance: true, usesExercises: true },
+        labels: { color: DEFAULT_COLOR },
+      };
+      const option = { id: result.data.id, ...entry, ...defaults[type] };
       setOptions((current) => ({ ...current, [type]: [...current[type], option] }));
       onCreated(option.id);
     });
@@ -185,6 +190,16 @@ export function ActivityForm({
               onChange={(distance) => update({ distance })}
             />
           )}
+          <FormField path="idLabels" label="Labels" optional span="full">
+            {(control) => (
+              <LabelsCombobox
+                {...control}
+                catalog={catalog}
+                value={state.idLabels}
+                onChange={updateList("idLabels")}
+              />
+            )}
+          </FormField>
           <FormField path="notes" label="Notes" optional span="full">
             {(control) => (
               <Textarea

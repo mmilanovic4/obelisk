@@ -32,12 +32,14 @@ async function loadReferences(tx, idUser, inputs) {
   const devices = await tx.device.findMany(
     query(inputs.flatMap((i) => i.recordings.map((r) => r.idDevice))),
   );
+  const labels = await tx.label.findMany(query(inputs.flatMap((i) => i.idLabels)));
   const toIds = (rows) => new Set(rows.map((row) => row.id));
   return {
     sports: new Map(sports.map((sport) => [sport.id, sport])),
     locations: toIds(locations),
     exercises: toIds(exercises),
     devices: toIds(devices),
+    labels: toIds(labels),
   };
 }
 
@@ -52,6 +54,8 @@ async function prepare(tx, idUser, items) {
 
   const rows = items.map(({ id, input, path }) => {
     const { idSport, idLocation, exercises, recordings } = input;
+    // An import can use one label for several slugs.
+    const idLabels = unique(input.idLabels);
     const { issues: timeIssues, ...times } = resolveTimes(input);
     const found = [...timeIssues];
 
@@ -60,6 +64,12 @@ async function prepare(tx, idUser, items) {
     else found.push({ path: "idSport", message: "Choose a sport." });
     if (idLocation && !owned.locations.has(idLocation)) {
       found.push({ path: "idLocation", message: "Choose a location." });
+    }
+    if (idLabels.some((idLabel) => !owned.labels.has(idLabel))) {
+      found.push({
+        path: "idLabels",
+        message: "A chosen label no longer exists. Remove it.",
+      });
     }
     exercises.forEach(({ idExercise }, index) => {
       if (!owned.exercises.has(idExercise)) {
@@ -120,6 +130,7 @@ async function prepare(tx, idUser, items) {
         calories: recording.calories,
         averageHeartRate: recording.averageHeartRate,
       })),
+      labels: idLabels.map((idLabel) => ({ idActivity: id, idLabel, idUser })),
     };
   });
 
@@ -131,6 +142,7 @@ async function insertDetails(tx, rows) {
   await tx.activityExercise.createMany({ data: rows.flatMap((row) => row.exercises) });
   await tx.activityExerciseSet.createMany({ data: rows.flatMap((row) => row.sets) });
   await tx.activityRecording.createMany({ data: rows.flatMap((row) => row.recordings) });
+  await tx.activityLabel.createMany({ data: rows.flatMap((row) => row.labels) });
 }
 
 export async function createActivities(tx, idUser, items) {
@@ -181,6 +193,7 @@ export async function updateActivity(idUser, id, revision, input) {
     }
     await tx.activityExercise.deleteMany({ where: { idActivity: id } });
     await tx.activityRecording.deleteMany({ where: { idActivity: id } });
+    await tx.activityLabel.deleteMany({ where: { idActivity: id } });
     await insertDetails(tx, [row]);
   }, TRANSACTION_OPTIONS);
 }

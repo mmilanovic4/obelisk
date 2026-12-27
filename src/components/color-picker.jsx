@@ -59,7 +59,7 @@ function Palette({ label, value, onChange, presets, onDone }) {
 
   return (
     <>
-      <div role="group" aria-label="Preset colors" className="grid grid-cols-6 gap-2">
+      <div role="group" aria-label="Preset colors" className="grid grid-cols-7 gap-2">
         {presets.map((preset) => {
           const isSelected = preset.value === value;
           return (

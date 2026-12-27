@@ -47,7 +47,34 @@ test("accepts the documented example and collects its references", () => {
     exercises: ["barbell-bench-press"],
     locations: [],
     devices: ["suunto-race-s"],
+    labels: [],
   });
+});
+
+test("labels are optional slugs, each of them one reference", () => {
+  const parse = (labels) =>
+    parseImport(
+      JSON.stringify({
+        activities: [
+          { ...example.activities[1], labels },
+          { ...example.activities[1], labels: ["pain"] },
+        ],
+      }),
+    );
+  for (const labels of [undefined, null, []]) {
+    const { ok, activities } = parse(labels);
+    assert.ok(ok);
+    assert.deepEqual(activities[0].labels, []);
+  }
+  const { activities } = parse(["poor-sleep", "pain", "pain"]);
+  assert.deepEqual(collectReferences(activities).labels, ["poor-sleep", "pain"]);
+
+  const paths = (labels) => parse(labels).issues.map((issue) => issue.path);
+  assert.deepEqual(paths(["pain", "Poor sleep"]), [
+    "Activity 1 (treadmill) › Label 2 (Poor sleep)",
+  ]);
+  assert.deepEqual(paths("pain"), ["Activity 1 (treadmill) › labels"]);
+  assert.deepEqual(paths(Array(21).fill("pain")), ["Activity 1 (treadmill) › labels"]);
 });
 
 test("points errors at the exact activity, exercise and set", () => {

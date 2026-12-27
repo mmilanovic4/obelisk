@@ -105,10 +105,13 @@ const activityFields = {
   notes: text(10_000),
 };
 
+const MAX_LABELS = 20;
+
 export const activityInputSchema = z.strictObject({
   ...activityFields,
   idSport: z.uuid("Choose a sport."),
   idLocation: optional(z.uuid()),
+  idLabels: list(z.uuid(), MAX_LABELS),
   exercises: list(
     z.strictObject({ ...exerciseFields, idExercise: z.uuid("Choose an exercise.") }),
     100,
@@ -128,6 +131,7 @@ export const importSchema = z.strictObject({
         ...activityFields,
         sport: slugSchema,
         location: optional(slugSchema),
+        labels: list(slugSchema, MAX_LABELS),
         exercises: list(z.strictObject({ ...exerciseFields, exercise: slugSchema }), 100),
         recordings: list(z.strictObject({ ...recordingFields, device: slugSchema }), 20),
       }),

@@ -4,8 +4,8 @@ A personal dashboard for managing data across life domains. It can be self-hoste
 Docker and any PostgreSQL server.
 
 Fitness is the first module: record activities by hand or import them as JSON
-written by an AI assistant, and manage the sports, exercises, locations and
-devices they refer to. Obelisk is private, built for one user and signs in with
+written by an AI assistant, and manage the sports, exercises, locations,
+devices and labels they refer to. Obelisk is private, built for one user and signs in with
 passkeys only.
 
 ## Stack
@@ -187,7 +187,7 @@ from a checkout whose environment points at the right database and origin:
 npm run admin -- create-user --name "Your Name" --email you@example.com
 ```
 
-This creates the user with the initial sports and prints a setup link. Open it in
+This creates the user with the initial sports and labels and prints a setup link. Open it in
 the browser that will hold the passkey and choose **Create passkey**. The link
 works once and expires after 30 minutes; only a hash of it is stored. If it
 expires, print a new one:
@@ -261,8 +261,8 @@ current page. The Daily view does the same for each day.
   many sports have none to record. A recorded `0` counts as a value.
 - **Days** are the dates stored with the activities, at the place where they happened.
   A page of the Daily view holds whole days with about 25 activities.
-- **Calendar** shows one month, and the cards then add up that month. The search and the
-  sport filter apply to it. The period does not, but the other views get it back.
+- **Calendar** shows one month, and the cards then add up that month. The search and
+  the filters by sport and label apply to it. The period does not, but the other views get it back.
 - **Today** is the date in the browser's timezone, which the browser sends in the
   `timezone` cookie. This week, month and year are the whole calendar periods around it.
   Weeks start on Monday.

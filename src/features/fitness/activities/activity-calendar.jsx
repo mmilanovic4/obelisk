@@ -75,7 +75,7 @@ function CalendarDay({ date, activities, isToday, isSelected, href, dateFormat }
 export function ActivityCalendar({ calendar, days, filters, preferences }) {
   const { month, previous, next, today, selected, weeks } = calendar;
   const { dateFormat } = preferences;
-  const isFiltered = !!(filters.q || filters.sport);
+  const isFiltered = !!(filters.q || filters.sport || filters.label);
   const hrefTo = (target) =>
     activitiesHref({
       ...filters,

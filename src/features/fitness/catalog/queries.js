@@ -5,6 +5,7 @@ import { getDelegate } from "@/features/fitness/catalog/service";
 import { db } from "@/lib/db";
 
 const base = { id: true, name: true, slug: true };
+const labelFields = { ...base, color: true };
 const sportFields = { ...base, usesDistance: true, usesExercises: true };
 const orderBy = { name: "asc" };
 
@@ -14,6 +15,7 @@ const LISTS = {
   exercises: { fields: base, uses: "activityExercises" },
   locations: { fields: base, uses: "activities" },
   devices: { fields: { ...base, manufacturer: true, model: true }, uses: "recordings" },
+  labels: { fields: labelFields, uses: "activities" },
 };
 
 export async function listCatalogEntries(idUser, type) {
@@ -26,6 +28,9 @@ export async function listCatalogEntries(idUser, type) {
   return rows.map(({ _count, ...row }) => ({ ...row, usageCount: _count[uses] }));
 }
 
+/** What it takes to choose an entry. The other types need no more than their name. */
+const OPTION_FIELDS = { sports: sportFields, labels: labelFields };
+
 /** The entries to choose from, by type. Name only the types that are needed. */
 export async function getCatalogOptions(idUser, types = CATALOG_TYPES) {
   const lists = await Promise.all(
@@ -33,7 +38,7 @@ export async function getCatalogOptions(idUser, types = CATALOG_TYPES) {
       getDelegate(db, type).findMany({
         where: { idUser },
         orderBy,
-        select: type === "sports" ? sportFields : base,
+        select: OPTION_FIELDS[type] ?? base,
       }),
     ),
   );

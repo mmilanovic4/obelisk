@@ -23,11 +23,11 @@ preview and saves nothing until the import is confirmed.
   the treadmill is two activities.
 - The text can be at most 500 KB (500,000 bytes in UTF-8, where letters outside the
   Latin alphabet take two or three bytes). It can refer to at most 1,000 different
-  sports, exercises, locations and devices. Split anything larger.
+  sports, exercises, locations, devices and labels. Split anything larger.
 
 ## Catalog references
 
-`sport`, `exercise`, `location` and `device` are slugs: lowercase letters and
+`sport`, `exercise`, `location`, `device` and each of the `labels` are slugs: lowercase letters and
 digits separated by single hyphens, such as `incline-dumbbell-bench-press`.
 
 An unknown slug is not an error. Before confirming, the user chooses to create
@@ -46,6 +46,24 @@ choose what they accept, so this table shows only the initial state:
 Every sport accepts times, a duration and recordings. A sport created by an import
 accepts both a distance and exercises.
 
+Labels mark what was special about an activity. These exist from the start, and the
+user can change or delete them as well:
+
+| Slug | Name |
+| --- | --- |
+| `pain` | Pain |
+| `injury` | Injury |
+| `interrupted` | Interrupted |
+| `fatigue` | Fatigue |
+| `poor-sleep` | Poor sleep |
+| `stress` | Stress |
+| `recovery` | Recovery |
+| `personal-record` | Personal record |
+
+Only use a label for something the user said, and prefer an existing one to a new slug
+with the same meaning. A label created by an import is gray until its color is changed
+in the catalog.
+
 ## Activity
 
 | Field | Required | Value |
@@ -59,6 +77,7 @@ accepts both a distance and exercises.
 | `duration` | no | Whole seconds, from 1 to 604800. Calculated when both times are given |
 | `distance` | no | Metres, at least 0.01, stored with two decimals |
 | `location` | no | Slug |
+| `labels` | no | Array of slugs, up to 20, such as `["fatigue", "poor-sleep"]`. A repeated one counts once |
 | `notes` | no | Text, up to 10,000 characters |
 | `exercises` | no | Array of exercises, up to 100 |
 | `recordings` | no | Array of device recordings, up to 20 |
@@ -173,7 +192,7 @@ A strength workout followed by the treadmill:
 }
 ```
 
-With times, a location and notes. The first duration leaves out breaks, the second is
+With times, a location, labels and notes. The first duration leaves out breaks, the second is
 calculated as 600 seconds:
 
 ```json
@@ -188,7 +207,8 @@ calculated as 600 seconds:
       "location": "city-gym",
       "duration": 2400,
       "distance": 7250,
-      "notes": "Two short breaks."
+      "labels": ["interrupted", "poor-sleep"],
+      "notes": "Slept badly. Two short breaks."
     },
     {
       "sport": "stretching",

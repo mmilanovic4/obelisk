@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
+import { INITIAL_LABELS } from "@/features/fitness/labels";
 import { INITIAL_SPORTS } from "@/features/fitness/sports";
 
 import { db, TRANSACTION_OPTIONS } from "@/lib/db";
@@ -14,7 +15,7 @@ const userSchema = z.object({
   email: z.email().trim().toLowerCase(),
 });
 
-/** Creates the single account together with its preferences and sports. */
+/** Creates the single account together with its preferences, sports and labels. */
 export async function createInitialUser(input) {
   const parsed = userSchema.safeParse(input);
   if (!parsed.success) throw new Error("Provide a valid --name and --email.");
@@ -36,6 +37,7 @@ export async function createInitialUser(input) {
         email: parsed.data.email,
         preferences: { create: {} },
         sports: { create: INITIAL_SPORTS },
+        labels: { create: INITIAL_LABELS },
       },
     });
     return issueSetupCredential(tx, user.id);

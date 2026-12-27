@@ -20,18 +20,20 @@ const optionalText = storableText()
   .max(100)
   .transform((value) => value || null);
 
+// Without one, a new entry gets the default of the database.
+const color = z
+  .string()
+  .regex(/^#[0-9a-f]{6}$/i, "Choose a color.")
+  .toUpperCase()
+  .optional();
+
 const schemas = {
   sports: z.strictObject({
     ...baseFields,
     // The activity form adds a sport by name only. It can then record both.
     usesDistance: z.boolean().default(true),
     usesExercises: z.boolean().default(true),
-    // Without one, a new sport gets the default of the database.
-    color: z
-      .string()
-      .regex(/^#[0-9a-f]{6}$/i, "Choose a color.")
-      .toUpperCase()
-      .optional(),
+    color,
   }),
   exercises: z.strictObject(baseFields),
   locations: z.strictObject(baseFields),
@@ -40,6 +42,7 @@ const schemas = {
     manufacturer: optionalText,
     model: optionalText,
   }),
+  labels: z.strictObject({ ...baseFields, color }),
 };
 
 export async function saveCatalogEntry(typeInput, idInput, input) {

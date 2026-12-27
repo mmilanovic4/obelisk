@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { badgeColor, contrast } from "@/features/fitness/sport-color";
-import { DEFAULT_SPORT_COLOR, INITIAL_SPORTS } from "@/features/fitness/sports";
+import { DEFAULT_COLOR } from "@/features/fitness/colors";
+import { badgeColor } from "@/features/fitness/sport-color";
+import { INITIAL_SPORTS } from "@/features/fitness/sports";
+import { contrast } from "@/lib/color";
 
 // --background, --card and --muted in globals.css.
 const SURFACES = {
@@ -16,7 +18,7 @@ test("every badge stands out in both themes, and its icon from the badge", () =>
   const colors = levels.flatMap((r) =>
     levels.flatMap((g) => levels.map((b) => `#${r}${g}${b}`)),
   );
-  colors.push(DEFAULT_SPORT_COLOR, ...INITIAL_SPORTS.map(({ color }) => color));
+  colors.push(DEFAULT_COLOR, ...INITIAL_SPORTS.map(({ color }) => color));
   for (const [theme, surfaces] of Object.entries(SURFACES)) {
     for (const color of colors) {
       const fill = badgeColor(color, theme);
@@ -30,7 +32,7 @@ test("every badge stands out in both themes, and its icon from the badge", () =>
 
 test("a color changes only where it needs to", () => {
   assert.equal(contrast("#000000", "#FFFFFF"), 21);
-  for (const color of ["#EF4444", "#3B82F6", DEFAULT_SPORT_COLOR]) {
+  for (const color of ["#EF4444", "#3B82F6", DEFAULT_COLOR]) {
     assert.equal(badgeColor(color, "light"), color);
     assert.equal(badgeColor(color, "dark"), color);
   }

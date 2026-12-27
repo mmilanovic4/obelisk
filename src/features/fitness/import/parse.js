@@ -42,7 +42,7 @@ export function parseImport(text) {
   if (references > MAX_IMPORT_REFERENCES) {
     issues.push({
       path: "",
-      message: `The import refers to ${references} different sports, exercises, locations and devices, and the limit is ${MAX_IMPORT_REFERENCES}. Split it into smaller imports.`,
+      message: `The import refers to ${references} different sports, exercises, locations, devices and labels, and the limit is ${MAX_IMPORT_REFERENCES}. Split it into smaller imports.`,
     });
   }
   return issues.length ? { ok: false, issues } : { ok: true, activities };
@@ -53,6 +53,7 @@ const ITEM_LABELS = {
   exercises: "Exercise",
   sets: "Set",
   recordings: "Recording",
+  labels: "Label",
 };
 
 /**
@@ -73,7 +74,8 @@ export function describePath(path, json) {
     }
     i += 1;
     node = node?.[keys[i]];
-    const hint = [node?.name, node?.sport, node?.exercise, node?.device].find(
+    // A label is its slug itself.
+    const hint = [node, node?.name, node?.sport, node?.exercise, node?.device].find(
       (value) => typeof value === "string" && value,
     );
     parts.push(`${label} ${Number(keys[i]) + 1}${hint ? ` (${hint.slice(0, 40)})` : ""}`);
@@ -93,5 +95,6 @@ export function collectReferences(activities) {
     devices: unique(
       activities.flatMap((activity) => activity.recordings.map((r) => r.device)),
     ),
+    labels: unique(activities.flatMap((activity) => activity.labels)),
   };
 }

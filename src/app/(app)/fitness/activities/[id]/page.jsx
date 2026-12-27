@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { DeleteActivityButton } from "@/features/fitness/activities/delete-activity-button";
 import { getActivity } from "@/features/fitness/activities/queries";
+import { LabelList } from "@/features/fitness/label-badge";
 import { getPreferences } from "@/features/preferences/queries";
 import { formatDate, formatDuration, formatTime } from "@/lib/datetime";
 import { requireUser } from "@/lib/session";
@@ -68,6 +69,8 @@ export default async function ActivityPage({ params }) {
           title={title}
         />
       </PageHeader>
+
+      <LabelList labels={activity.labels} />
 
       <Facts
         items={[

@@ -7,6 +7,28 @@ export const fromChannels = (channels) =>
     .map((channel) => Math.round(channel).toString(16).padStart(2, "0"))
     .join("")}`.toUpperCase();
 
+/** Moves a color towards another one, by a share between 0 and 1. */
+export function mix(hex, other, share) {
+  const target = toChannels(other);
+  return fromChannels(
+    toChannels(hex).map((channel, index) => channel + (target[index] - channel) * share),
+  );
+}
+
+function luminance(hex) {
+  const [red, green, blue] = toChannels(hex).map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+/** The contrast ratio of WCAG, from 1 to 21. */
+export function contrast(a, b) {
+  const [darker, lighter] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 /**
  * Accepts six or three digits, with or without the leading #. Returns #RRGGBB, or
  * null when the text is not a color.

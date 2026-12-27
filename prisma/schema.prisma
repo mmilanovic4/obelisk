@@ -37,6 +37,7 @@ model User {
   exercises   Exercise[]
   locations   Location[]
   devices     Device[]
+  labels      Label[]
   activities  Activity[]
   submissions Submission[]
 }
@@ -236,6 +237,23 @@ model Device {
   @@unique([id, idUser])
 }
 
+model Label {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  idUser    String   @db.Uuid
+  name      String
+  slug      String
+  /// As chosen, in the form #RRGGBB. A migration adds a CHECK constraint for it.
+  color     String   @default("#64748B")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  user       User            @relation(fields: [idUser], references: [id], onDelete: Restrict)
+  activities ActivityLabel[]
+
+  @@unique([idUser, slug])
+  @@unique([id, idUser])
+}
+
 // ---------------------------------------------------------------------------
 // Fitness activities
 //
@@ -270,6 +288,7 @@ model Activity {
   location   Location?           @relation(fields: [idLocation, idUser], references: [id, idUser], onDelete: Restrict)
   exercises  ActivityExercise[]
   recordings ActivityRecording[]
+  labels     ActivityLabel[]
 
   @@unique([id, idUser])
   @@index([idUser, date(sort: Desc)])
@@ -324,6 +343,19 @@ model ActivityRecording {
 
   @@index([idActivity])
   @@index([idDevice])
+}
+
+/// The primary key allows each label only once per activity.
+model ActivityLabel {
+  idActivity String @db.Uuid
+  idLabel    String @db.Uuid
+  idUser     String @db.Uuid
+
+  activity Activity @relation(fields: [idActivity, idUser], references: [id, idUser], onDelete: Cascade)
+  label    Label    @relation(fields: [idLabel, idUser], references: [id, idUser], onDelete: Restrict)
+
+  @@id([idActivity, idLabel])
+  @@index([idLabel])
 }
 
 /// A completed "new activity" form or import, written in the same transaction as

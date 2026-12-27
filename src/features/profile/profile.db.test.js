@@ -22,6 +22,7 @@ after(() => drop());
 
 beforeEach(async () => {
   await db.sport.deleteMany();
+  await db.label.deleteMany();
   await db.user.deleteMany();
 });
 

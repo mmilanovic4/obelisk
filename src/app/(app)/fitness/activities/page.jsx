@@ -37,18 +37,20 @@ export default async function ActivitiesPage({ searchParams }) {
   const range = calendar
     ? { from: calendar.from, to: calendar.to }
     : filters.period && resolvePeriod(filters.period, timezone);
-  const [preferences, { sports }, { totals, pageCount, days, activities }] =
+  const [preferences, { sports, labels }, { totals, pageCount, days, activities }] =
     await Promise.all([
       getPreferences(user.id),
-      getCatalogOptions(user.id, ["sports"]),
+      getCatalogOptions(user.id, ["sports", "labels"]),
       listActivities(user.id, { ...filters, ...range }),
     ]);
-  const { page, q, sport, period, from, to } = filters;
-  const criteria = { q, sport, period, from, to };
+  const { page, q, sport, label, period, from, to } = filters;
+  const criteria = { q, sport, label, period, from, to };
   // An old link, or the last page after its activities were deleted.
   if (page > pageCount) redirect(activitiesHref({ ...filters, page: pageCount }));
   // The calendar does not use the period.
-  const isFiltered = calendar ? !!(q || sport) : Object.values(criteria).some(Boolean);
+  const isFiltered = calendar
+    ? !!(q || sport || label)
+    : Object.values(criteria).some(Boolean);
   const isEmpty = totals.count === 0;
   // An empty month says nothing about the others, so the calendar never hides anything.
   const showControls = !!calendar || isFiltered || !isEmpty;
@@ -79,6 +81,7 @@ export default async function ActivitiesPage({ searchParams }) {
             isFiltered={isFiltered}
             timezone={timezone}
             sports={sports}
+            labels={labels}
             dateFormat={preferences.dateFormat}
           />
         )}

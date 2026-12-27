@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { after, before, beforeEach, test } from "node:test";
 
+import { DEFAULT_COLOR } from "@/features/fitness/colors";
 import { findDuplicates } from "@/features/fitness/import/duplicates";
-import { DEFAULT_SPORT_COLOR } from "@/features/fitness/sports";
+import { INITIAL_LABELS } from "@/features/fitness/labels";
 import { createTestDatabase } from "@/lib/test-database";
+
+const MIGRATION = "prisma/migrations/20261227204514_activity_labels/migration.sql";
 
 let drop = async () => {};
 let db;
@@ -51,6 +55,7 @@ const input = (values = {}) => ({
   name: null,
   idSport: running,
   idLocation: null,
+  idLabels: [],
   date: "2026-01-05",
   startTime: null,
   endTime: null,
@@ -299,6 +304,7 @@ test("the database refuses references to another user's data", async () => {
   const location = await db.location.create({ data: foreign });
   const exercise = await db.exercise.create({ data: foreign });
   const device = await db.device.create({ data: foreign });
+  const label = await db.label.create({ data: foreign });
   const violation = { code: "P2003" };
 
   await assert.rejects(
@@ -319,6 +325,10 @@ test("the database refuses references to another user's data", async () => {
     );
     await assert.rejects(
       db.activityRecording.create({ data: { ...item, idDevice: device.id } }),
+      violation,
+    );
+    await assert.rejects(
+      db.activityLabel.create({ data: { ...item, idLabel: label.id } }),
       violation,
     );
   }
@@ -519,7 +529,13 @@ test("catalog queries return only the requested types", async () => {
   const types = async (...args) =>
     Object.keys(await options.getCatalogOptions(idUser, ...args)).sort();
   assert.deepEqual(await types(["sports"]), ["sports"]);
-  assert.deepEqual(await types(), ["devices", "exercises", "locations", "sports"]);
+  assert.deepEqual(await types(), [
+    "devices",
+    "exercises",
+    "labels",
+    "locations",
+    "sports",
+  ]);
   const { devices, sports } = await options.getCatalogOptions(idUser);
   assert.deepEqual(Object.keys(devices[0]).sort(), ["id", "name", "slug"]);
   assert.equal(sports[0].usesExercises, false);
@@ -538,7 +554,7 @@ test("catalog queries return only the requested types", async () => {
 test("a sport keeps its color, and a new one gets the default", async () => {
   const colors = async () =>
     (await options.listCatalogEntries(idUser, "sports")).map(({ color }) => color);
-  assert.deepEqual(await colors(), [DEFAULT_SPORT_COLOR]);
+  assert.deepEqual(await colors(), [DEFAULT_COLOR]);
 
   await catalog.saveEntry(idUser, "sports", running, { color: "#22C55E" });
   await catalog.saveEntry(idUser, "sports", running, { name: "Run" });
@@ -829,4 +845,264 @@ test("the address keeps the period and the month, but only one kind of each", ()
     assert.equal(parse({ view: "calendar", day: value }).day, undefined);
     assert.equal(parse({ from: value }).from, undefined);
   }
+});
+
+const addLabel = (slug, values = {}) =>
+  catalog.saveEntry(idUser, "labels", null, { name: slug, slug, ...values });
+const labelsOf = async (id) => (await open(id)).labels.map((label) => label.slug);
+
+test("an activity has each of its labels once, and an edit replaces them", async () => {
+  const [stress, pain, fatigue] = [
+    await addLabel("stress"),
+    await addLabel("pain", { color: "#F97316" }),
+    await addLabel("fatigue"),
+  ];
+  const id = randomUUID();
+  const idLabels = [stress, pain, stress];
+  await activities.saveNewActivity(idUser, id, input({ idLabels }));
+  assert.deepEqual((await open(id)).labels, [
+    { id: pain, name: "pain", slug: "pain", color: "#F97316" },
+    { id: stress, name: "stress", slug: "stress", color: DEFAULT_COLOR },
+  ]);
+  await assert.rejects(
+    db.activityLabel.create({ data: { idUser, idActivity: id, idLabel: pain } }),
+    { code: "P2002" },
+  );
+
+  await activities.updateActivity(idUser, id, 1, input({ idLabels: [pain, fatigue] }));
+  assert.deepEqual(await labelsOf(id), ["fatigue", "pain"]);
+  await assert.rejects(
+    activities.updateActivity(idUser, id, 1, input({ idLabels: [stress] })),
+    /has changed since you opened it/,
+  );
+  assert.deepEqual(await labelsOf(id), ["fatigue", "pain"]);
+
+  await activities.updateActivity(idUser, id, 2, input());
+  assert.deepEqual(await labelsOf(id), []);
+});
+
+test("another user's label can be neither used nor changed", async () => {
+  const owner = idUser;
+  const foreign = await addLabel("private");
+  idUser = await addUser();
+  const own = await addLabel("private");
+  const idSport = await addSport("Running", "running");
+  const values = (idLabels) => input({ idSport, idLabels });
+  const refused = (error) => error.issues.some((issue) => issue.path === "idLabels");
+
+  const id = randomUUID();
+  await assert.rejects(
+    activities.saveNewActivity(idUser, id, values([own, foreign])),
+    refused,
+  );
+  await activities.saveNewActivity(idUser, id, values([own]));
+  await assert.rejects(
+    activities.updateActivity(idUser, id, 1, values([foreign])),
+    refused,
+  );
+  assert.deepEqual((await open(id)).labels[0].id, own);
+
+  const gone = /no longer exists/;
+  await assert.rejects(
+    catalog.saveEntry(idUser, "labels", foreign, { name: "Mine" }),
+    gone,
+  );
+  await assert.rejects(catalog.deleteEntry(idUser, "labels", foreign), gone);
+  const { labels } = await options.getCatalogOptions(idUser, ["labels"]);
+  assert.deepEqual(
+    labels.map((label) => label.id),
+    [own],
+  );
+
+  // Both users have a label with this slug.
+  assert.equal((await list({ label: "private" })).totals.count, 1);
+  idUser = owner;
+  assert.equal((await list({ label: "private" })).totals.count, 0);
+});
+
+test("a label in use can be edited but not deleted", async () => {
+  const pain = await addLabel("pain");
+  const unused = await addLabel("unused");
+  const ids = [randomUUID(), randomUUID()];
+  for (const id of ids) {
+    await activities.saveNewActivity(idUser, id, input({ idLabels: [pain] }));
+  }
+  const usage = async () =>
+    (await options.listCatalogEntries(idUser, "labels")).map((label) => [
+      label.slug,
+      label.usageCount,
+    ]);
+  assert.deepEqual(await usage(), [
+    ["pain", 2],
+    ["unused", 0],
+  ]);
+
+  await assert.rejects(addLabel("pain"), /already uses this slug/);
+  await assert.rejects(
+    catalog.saveEntry(idUser, "labels", pain, { color: "red" }),
+    /Label_color_check/,
+  );
+  const changed = { name: "Knee pain", slug: "knee-pain", color: "#EF4444" };
+  await catalog.saveEntry(idUser, "labels", pain, changed);
+  assert.deepEqual((await open(ids[0])).labels, [{ id: pain, ...changed }]);
+
+  await catalog.deleteEntry(idUser, "labels", unused);
+  await assert.rejects(
+    catalog.deleteEntry(idUser, "labels", pain),
+    /is used by an activity/,
+  );
+  // Deleting the activities frees the label, and does not delete it.
+  await activities.removeActivity(idUser, ids[0], 1);
+  await activities.updateActivity(idUser, ids[1], 1, input());
+  assert.deepEqual(await usage(), [["knee-pain", 0]]);
+  await catalog.deleteEntry(idUser, "labels", pain);
+  assert.deepEqual(await usage(), []);
+});
+
+test("the label filter gives the same totals in every view", async () => {
+  const [pain, stress] = [await addLabel("pain"), await addLabel("stress")];
+  const [watch, strap] = [await addDevice("watch"), await addDevice("strap")];
+  const cycling = await addSport("Cycling", "cycling", { usesExercises: false });
+  const recordings = [recording(watch, 300), recording(strap, 320)];
+  // Several labels must not count an activity more than once.
+  const both = { idLabels: [pain, stress], duration: 60, recordings };
+  await save({ ...both, date: "2026-02-01" });
+  await save({ ...both, date: "2026-02-01", idLabels: [stress] });
+  await save({ ...both, date: "2026-02-02", idSport: cycling });
+  await save({ ...both, date: "2026-02-02", idLabels: [] });
+  await save({ ...both, date: "2026-03-01" });
+
+  const expected = {
+    count: 2,
+    duration: { sum: 120, known: 2 },
+    distance: { sum: 200, known: 2 },
+    calories: { sum: 640, known: 2 },
+  };
+  const february = { from: "2026-02-01", to: "2026-02-28" };
+  for (const view of [undefined, "days", "calendar"]) {
+    const { totals, days, activities: rows } = await list({
+      ...february,
+      view,
+      label: "pain",
+    });
+    assert.deepEqual(totals, expected);
+    const shown = rows ?? days.flatMap((day) => day.activities);
+    assert.deepEqual(
+      shown.map((activity) => [
+        activity.date,
+        activity.labels.map((label) => label.slug),
+      ]),
+      [
+        ["2026-02-02", ["pain", "stress"]],
+        ["2026-02-01", ["pain", "stress"]],
+      ],
+    );
+    if (!days) continue;
+    assert.deepEqual(days[0].totals, { duration: 60, distance: 100, calories: 320 });
+  }
+  const count = async (values) => (await list(values)).totals.count;
+  assert.equal(await count({ label: "stress" }), 4);
+  assert.equal(await count({ label: "stress", sport: "cycling" }), 1);
+  assert.equal(await count({ q: "PAIN" }), 3);
+  assert.equal(await count({ label: "unknown" }), 0);
+});
+
+test("pages follow the label filter", async () => {
+  const pain = await addLabel("pain");
+  const rows = Array.from({ length: 60 }, (_, index) => ({
+    id: randomUUID(),
+    idUser,
+    idSport: running,
+    date: new Date(Date.UTC(2026, 0, 1 + (index % 30))),
+  }));
+  await db.activity.createMany({ data: rows });
+  await db.activityLabel.createMany({
+    data: rows
+      .filter((_, index) => index % 2)
+      .map(({ id }) => ({ idUser, idActivity: id, idLabel: pain })),
+  });
+  for (const view of [undefined, "days"]) {
+    const pages = [];
+    for (const page of [1, 2, 3]) pages.push(await list({ label: "pain", view, page }));
+    const ids = pages.flatMap(({ activities: items, days }) =>
+      (items ?? days.flatMap((day) => day.activities)).map((activity) => activity.id),
+    );
+    assert.equal(ids.length, 30);
+    assert.equal(new Set(ids).size, 30);
+    for (const { totals, pageCount } of pages) {
+      assert.deepEqual([totals.count, pageCount], [30, 2]);
+    }
+  }
+});
+
+test("an import uses, creates and maps labels", async () => {
+  const pain = await addLabel("pain", { color: "#F97316" });
+  const item = { sport: "running", date: "2026-01-06" };
+  const confirmation = await review(
+    [
+      { ...item, labels: ["sore-knee", "pain", "new-shoes", "pain"] },
+      { ...item, date: "2026-01-07", labels: ["new-shoes"] },
+      { ...item, date: "2026-01-08" },
+    ],
+    {
+      "sore-knee": { action: "map", id: pain },
+      "new-shoes": { action: "create", name: "New shoes" },
+    },
+  );
+  await imports.saveImport(idUser, confirmation);
+  const ids = (await saved()).map((activity) => activity.id);
+  assert.deepEqual(await Promise.all(ids.map(labelsOf)), [
+    ["new-shoes", "pain"],
+    ["new-shoes"],
+    [],
+  ]);
+  const entries = await options.listCatalogEntries(idUser, "labels");
+  assert.deepEqual(
+    entries.map(({ name, color, usageCount }) => [name, color, usageCount]),
+    [
+      ["New shoes", DEFAULT_COLOR, 2],
+      ["pain", "#F97316", 1],
+    ],
+  );
+  assert.equal((await imports.saveImport(idUser, confirmation)).alreadyImported, true);
+  assert.equal((await saved()).length, 3);
+});
+
+test("an import refuses labels that changed or belong to another user", async () => {
+  const item = { sport: "running", date: "2026-01-06", labels: ["pain"] };
+  const pain = await addLabel("pain");
+  const kept = await review([item]);
+  await catalog.deleteEntry(idUser, "labels", pain);
+  await assert.rejects(imports.saveImport(idUser, kept), /catalog has changed/);
+
+  const { id: foreign } = await db.label.create({
+    data: { idUser: await addUser(), name: "Private", slug: "private" },
+  });
+  const mapped = await review([item], { pain: { action: "map", id: foreign } });
+  await assert.rejects(imports.saveImport(idUser, mapped), /problems/);
+  assert.equal((await saved()).length, 0);
+});
+
+test("the migration gives existing accounts the initial labels", async () => {
+  const idActivity = randomUUID();
+  await activities.saveNewActivity(idUser, idActivity, input());
+  const users = await db.user.findMany({ select: { id: true } });
+  const before = await db.activity.findMany({ orderBy: { id: "asc" } });
+  await db.$executeRaw`DROP TABLE "ActivityLabel", "Label"`;
+
+  const sql = await readFile(MIGRATION, "utf8");
+  // The driver sends one statement at a time, which a DO block is.
+  const body = sql.replaceAll(/^(BEGIN|COMMIT);$/gm, "");
+  await db.$executeRawUnsafe(`DO $migration$ BEGIN ${body} END $migration$`);
+
+  const bySlug = (a, b) => (a.slug < b.slug ? -1 : 1);
+  for (const { id } of users) {
+    const labels = await db.label.findMany({
+      where: { idUser: id },
+      select: { name: true, slug: true, color: true },
+    });
+    assert.deepEqual(labels.toSorted(bySlug), INITIAL_LABELS.toSorted(bySlug));
+  }
+  assert.deepEqual(await db.activity.findMany({ orderBy: { id: "asc" } }), before);
+  assert.equal(await db.activityLabel.count(), 0);
 });

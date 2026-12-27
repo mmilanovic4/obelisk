@@ -175,17 +175,19 @@ export async function saveImport(idUser, { idImport, text, resolutions }) {
       const exerciseId = await resolve("exercises");
       const locationId = await resolve("locations");
       const deviceId = await resolve("devices");
+      const labelId = await resolve("labels");
 
       await createActivities(
         tx,
         idUser,
-        activities.map(({ sport, location, ...activity }, index) => ({
+        activities.map(({ sport, location, labels, ...activity }, index) => ({
           id: randomUUID(),
           path: `activities.${index}.`,
           input: {
             ...activity,
             idSport: sportId(sport),
             idLocation: location && locationId(location),
+            idLabels: labels.map(labelId),
             exercises: activity.exercises.map(({ exercise, ...rest }) => ({
               ...rest,
               idExercise: exerciseId(exercise),

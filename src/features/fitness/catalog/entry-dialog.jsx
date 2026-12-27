@@ -9,8 +9,9 @@ import { FormDialog } from "@/components/form-dialog";
 import { FieldLegend } from "@/components/ui/field";
 import { saveCatalogEntry } from "@/features/fitness/catalog/actions";
 import { CATALOG } from "@/features/fitness/catalog/config";
+import { DEFAULT_COLOR, PRESET_COLORS } from "@/features/fitness/colors";
+import { LabelBadge } from "@/features/fitness/label-badge";
 import { SportIcon } from "@/features/fitness/sport-icon";
-import { DEFAULT_SPORT_COLOR, SPORT_COLORS } from "@/features/fitness/sports";
 import { callAction } from "@/lib/call-action";
 import { slugify } from "@/lib/slug";
 
@@ -23,11 +24,11 @@ export function EntryDialog({ type, entry, onClose }) {
   const [extra, setExtra] = useState(() =>
     Object.fromEntries(extraFields.map(({ key }) => [key, entry?.[key] ?? ""])),
   );
-  const [sport, setSport] = useState({
+  const [uses, setUses] = useState({
     usesDistance: entry?.usesDistance ?? true,
     usesExercises: entry?.usesExercises ?? true,
-    color: entry?.color ?? DEFAULT_SPORT_COLOR,
   });
+  const [color, setColor] = useState(entry?.color ?? DEFAULT_COLOR);
   const [issues, setIssues] = useState([]);
   const [isPending, startTransition] = useTransition();
 
@@ -39,7 +40,8 @@ export function EntryDialog({ type, entry, onClose }) {
           name,
           slug,
           ...extra,
-          ...(type === "sports" && sport),
+          ...(type === "sports" && { ...uses, color }),
+          ...(type === "labels" && { color }),
         }),
       );
       if (!result.ok) {
@@ -83,7 +85,24 @@ export function EntryDialog({ type, entry, onClose }) {
           onChange={setChosenSlug}
         />
         {type === "sports" && (
-          <SportFields slug={slug} values={sport} onChange={setSport} />
+          <>
+            <ColorField
+              hint="Icon shade adapts for contrast."
+              value={color}
+              onChange={setColor}
+              preview={<SportIcon sport={{ slug, color }} />}
+            />
+            <UsesField values={uses} onChange={setUses} />
+          </>
+        )}
+        {type === "labels" && (
+          <ColorField
+            hint="Text shade adapts for contrast."
+            span="full"
+            value={color}
+            onChange={setColor}
+            preview={<LabelBadge label={{ name: name.trim() || "Label", color }} />}
+          />
         )}
         {extraFields.map(({ key, label }) => (
           <TextField
@@ -101,40 +120,35 @@ export function EntryDialog({ type, entry, onClose }) {
   );
 }
 
+function ColorField({ hint, span, ...picker }) {
+  return (
+    <FormField path="color" label="Color" hint={hint} span={span}>
+      {(control) => (
+        <ColorPicker {...control} {...picker} label="Color" presets={PRESET_COLORS} />
+      )}
+    </FormField>
+  );
+}
+
 const USES = [
   { key: "usesDistance", label: "Distance" },
   { key: "usesExercises", label: "Exercises" },
 ];
 
-function SportFields({ slug, values, onChange }) {
-  const { color } = values;
+function UsesField({ values, onChange }) {
   return (
-    <>
-      <FormField path="color" label="Color" hint="Icon shade adapts for contrast.">
-        {(control) => (
-          <ColorPicker
-            {...control}
-            label="Color"
-            value={color}
-            onChange={(next) => onChange({ ...values, color: next })}
-            presets={SPORT_COLORS}
-            preview={<SportIcon sport={{ slug, color }} />}
+    <fieldset>
+      <FieldLegend variant="label">Activities record</FieldLegend>
+      <div className="flex gap-4">
+        {USES.map(({ key, label }) => (
+          <CheckboxField
+            key={key}
+            label={label}
+            checked={values[key]}
+            onChange={(checked) => onChange({ ...values, [key]: checked })}
           />
-        )}
-      </FormField>
-      <fieldset>
-        <FieldLegend variant="label">Activities record</FieldLegend>
-        <div className="flex gap-4">
-          {USES.map(({ key, label }) => (
-            <CheckboxField
-              key={key}
-              label={label}
-              checked={values[key]}
-              onChange={(checked) => onChange({ ...values, [key]: checked })}
-            />
-          ))}
-        </div>
-      </fieldset>
-    </>
+        ))}
+      </div>
+    </fieldset>
   );
 }
