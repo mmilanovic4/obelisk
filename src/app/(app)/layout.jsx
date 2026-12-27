@@ -30,7 +30,8 @@ export default async function AppLayout({ children }) {
         initials={getInitials(user.firstName, user.lastName)}
       />
       <SidebarInset className="min-w-0 pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] max-md:pl-[env(safe-area-inset-left)]">
-        <div className="flex h-[calc(3rem+env(safe-area-inset-top))] items-center gap-2 border-b px-3 pt-[env(safe-area-inset-top)] md:hidden">
+        {/* Sticky and opaque, so iOS does not blur it under the status bar. */}
+        <div className="sticky top-0 z-20 flex h-[calc(3rem+env(safe-area-inset-top))] items-center gap-2 border-b bg-background px-3 pt-[env(safe-area-inset-top)] md:hidden">
           <SidebarTrigger />
           <Logo className="size-5" />
           <span className="font-semibold">Obelisk</span>
