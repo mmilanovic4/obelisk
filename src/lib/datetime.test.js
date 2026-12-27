@@ -36,7 +36,11 @@ test("times round-trip in both formats", () => {
 });
 
 test("formats durations", () => {
-  assert.equal(formatDuration(1800), "30:00");
-  assert.equal(formatDuration(3750), "1:02:30");
-  assert.equal(formatDuration(45), "0:45");
+  assert.equal(formatDuration(3810), "1h 3m 30s");
+  assert.equal(formatDuration(1326), "22m 6s");
+  assert.equal(formatDuration(900), "15m");
+  assert.equal(formatDuration(45), "45s");
+  assert.equal(formatDuration(7200), "2h");
+  assert.equal(formatDuration(3605), "1h 5s");
+  assert.equal(formatDuration(0), "0s");
 });

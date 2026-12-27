@@ -98,7 +98,7 @@ export function ActivityFiltersForm({ filters, sports, dateFormat }) {
         </Button>
         {isFiltered && (
           <Button asChild variant="ghost">
-            <Link href="/fitness/activities">Clear</Link>
+            <Link href="/fitness/activities">Clear filters</Link>
           </Button>
         )}
       </div>

@@ -72,10 +72,13 @@ export function parseTime(text) {
   return [pad(hour), minute, ...(second ? [second] : [])].join(":");
 }
 
-/** 3750 becomes "1:02:30" and 1800 becomes "30:00". */
+/** 3810 becomes "1h 3m 30s" and 900 becomes "15m". */
 export function formatDuration(seconds) {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const rest = pad(seconds % 60);
-  return hours ? `${hours}:${pad(minutes)}:${rest}` : `${minutes}:${rest}`;
+  const parts = [
+    [Math.floor(seconds / 3600), "h"],
+    [Math.floor((seconds % 3600) / 60), "m"],
+    [seconds % 60, "s"],
+  ];
+  const text = parts.filter(([value]) => value).map(([value, unit]) => value + unit);
+  return text.join(" ") || "0s";
 }

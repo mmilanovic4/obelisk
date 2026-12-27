@@ -111,7 +111,7 @@ export function AppSidebar({ userName, initials }) {
         <SidebarMenu>
           <NavLink {...SETTINGS_LINK} />
         </SidebarMenu>
-        <div className="flex items-center gap-2 border-t border-sidebar-border px-2 pt-2">
+        <div className="flex items-center gap-2 border-t border-sidebar-border pt-2">
           <span
             aria-hidden="true"
             className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-medium text-sidebar-accent-foreground"

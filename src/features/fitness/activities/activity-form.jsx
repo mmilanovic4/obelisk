@@ -358,7 +358,7 @@ function DurationHint({ elapsed, duration, onReset }) {
   return (
     <>
       {isEmpty ? "If left empty, it will be " : "Start to end is "}
-      {formatDuration(elapsed)}.{" "}
+      <span className="tabular-nums">{formatDuration(elapsed)}</span>.{" "}
       <button
         type="button"
         className="underline underline-offset-4 hover:text-foreground"
