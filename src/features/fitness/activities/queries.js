@@ -231,7 +231,7 @@ export async function getActivity(idUser, id) {
   const row = await db.activity.findFirst({
     where: { id, idUser },
     include: {
-      sport: option,
+      sport: { select: { ...option.select, usesExercises: true } },
       location: option,
       labels,
       exercises: {

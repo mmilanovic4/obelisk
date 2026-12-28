@@ -64,6 +64,19 @@ export const getSetTotals = (sets) => ({
 });
 
 /**
+ * The totals of a whole activity, or null if it has no exercises or its sport does not
+ * accept any. An exercise that the activity contains twice counts twice, as it does in the
+ * list of activities.
+ */
+export const getActivityTotals = ({ sport, exercises }) =>
+  sport.usesExercises && exercises.length > 0
+    ? {
+        exercises: exercises.length,
+        ...getSetTotals(exercises.flatMap((exercise) => exercise.sets)),
+      }
+    : null;
+
+/**
  * The best of all `sessions`, which must be in chronological order: whoever repeats a
  * record does not take it over. Each record names its session.
  */

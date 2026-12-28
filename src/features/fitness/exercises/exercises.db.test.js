@@ -10,6 +10,8 @@ let db;
 let activities;
 let catalog;
 let queries;
+let metrics;
+let getActivity;
 let idUser;
 let idSport;
 let bench;
@@ -20,6 +22,8 @@ before(async () => {
   activities = await import("@/features/fitness/activities/service");
   catalog = await import("@/features/fitness/catalog/service");
   queries = await import("@/features/fitness/exercises/queries");
+  metrics = await import("@/features/fitness/exercises/metrics");
+  ({ getActivity } = await import("@/features/fitness/activities/queries"));
 });
 after(() => drop());
 
@@ -260,4 +264,41 @@ test("records follow the edits and deletions of activities", async () => {
   assert.deepEqual([records.heaviest.best.weight, sessions.length], [100, 1]);
   const [{ lastDate, sessionCount }] = (await list()).exercises;
   assert.deepEqual([lastDate, sessionCount], ["2026-01-05", 1]);
+});
+
+test("the totals of an activity match its history and follow edits", async () => {
+  const pullUp = await addExercise("Pull-up");
+  const exercises = [
+    [bench, [[100, 5], [80.5, 10]]],
+    [pullUp, [[null, 12]]],
+  ];
+  const id = await save("2026-01-05", exercises);
+  const totals = async () => metrics.getActivityTotals(await getActivity(idUser, id));
+  assert.deepEqual(await totals(), {
+    exercises: 2,
+    sets: 3,
+    weighted: 2,
+    reps: 27,
+    volume: 1305,
+  });
+  assert.equal((await history()).totals.volume, 1305);
+
+  await activities.updateActivity(idUser, id, 1, input("2026-01-05", exercises.slice(1)));
+  assert.deepEqual(await totals(), {
+    exercises: 1,
+    sets: 1,
+    weighted: 0,
+    reps: 12,
+    volume: null,
+  });
+});
+
+test("an activity of a sport without exercises has no totals", async () => {
+  const running = await catalog.saveEntry(idUser, "sports", null, {
+    name: "Running",
+    slug: "running",
+    usesExercises: false,
+  });
+  const id = await save("2026-01-05", [], { idSport: running, distance: 5000 });
+  assert.equal(metrics.getActivityTotals(await getActivity(idUser, id)), null);
 });

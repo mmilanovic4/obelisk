@@ -6,6 +6,7 @@ import {
   findBestEstimate,
   findHeaviestSet,
   findMostReps,
+  getActivityTotals,
   getRecords,
   getSetTotals,
   getVolume,
@@ -109,4 +110,30 @@ test("bodyweight sessions only have a record for repetitions", () => {
   assert.deepEqual([heaviest, estimate, volume], [null, null, null]);
   assert.equal(reps.best.reps, 15);
   assert.deepEqual(getRecords([session("empty")]).reps, null);
+});
+
+/** An activity as `getActivity` returns it, with the sets of each exercise. */
+const activity = (usesExercises, ...exercises) => ({
+  sport: { usesExercises },
+  exercises: exercises.map((sets) => ({ sets: toSets(...sets) })),
+});
+
+test("an activity adds up all its exercises", () => {
+  assert.deepEqual(
+    getActivityTotals(activity(true, [[100, 5], [80, 10]], [[null, 12]], [])),
+    { exercises: 3, sets: 3, weighted: 2, reps: 27, volume: 1300 },
+  );
+});
+
+test("an activity tells an unavailable volume from zero", () => {
+  const volume = (...exercises) => getActivityTotals(activity(true, ...exercises)).volume;
+  assert.equal(volume([[null, 12]], [[null, 8]]), null);
+  assert.equal(volume([[null, 12]], [[0, 8]]), 0);
+});
+
+test("without exercises there are no such totals", () => {
+  assert.equal(getActivityTotals(activity(true)), null);
+  assert.equal(getActivityTotals(activity(false)), null);
+  // The sport decides, even if there were exercises.
+  assert.equal(getActivityTotals(activity(false, [[100, 5]])), null);
 });

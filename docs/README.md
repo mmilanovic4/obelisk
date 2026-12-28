@@ -273,6 +273,9 @@ The Exercises page lists every exercise that an activity contains, the latest fi
 catalog is where exercises are added, renamed and deleted. Everything is calculated from the
 activities each time, so an edit or a deletion also changes the records.
 
+An activity shows the same totals for all its exercises, and the volume of each. Without
+any exercises, or if its sport does not accept them, it has no such statistics.
+
 - **A session** is one activity with the exercise, even if it contains it more than once.
 - **Volume** is weight × repetitions, added up. Weights are used as recorded, without
   adding a barbell or doubling dumbbells.

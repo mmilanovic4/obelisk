@@ -16,8 +16,9 @@ import {
   getExerciseHistory,
 } from "@/features/fitness/exercises/queries";
 import { SessionList } from "@/features/fitness/exercises/session-list";
+import { SetStats } from "@/features/fitness/exercises/set-stats";
 import { getPreferences } from "@/features/preferences/queries";
-import { formatCount, formatTotalWeight } from "@/lib/format-total";
+import { formatCount } from "@/lib/format-total";
 import { requireUser } from "@/lib/session";
 
 export const metadata = { title: "Exercise" };
@@ -55,8 +56,6 @@ export default async function ExercisePage({ params, searchParams }) {
     );
   }
 
-  const { measurementSystem } = preferences;
-  const { sets, weighted, reps, volume } = totals;
   return (
     <>
       <PageHeader title={exercise.name} />
@@ -80,17 +79,10 @@ export default async function ExercisePage({ params, searchParams }) {
         <PeriodNav idExercise={id} period={period} timezone={timezone} />
         <StatList label="Totals of the period">
           <Stat label="Sessions" value={formatCount(sessions.length)} />
-          <Stat label="Sets" value={formatCount(sets)} />
-          <Stat label="Repetitions" value={reps === null ? "–" : formatCount(reps)} />
-          <Stat
-            label="Training volume"
-            value={volume === null ? "–" : formatTotalWeight(volume, measurementSystem)}
-            note={
-              weighted < sets &&
-              (weighted === 0
-                ? "No weight recorded"
-                : `From ${formatCount(weighted)} of ${formatCount(sets)} sets`)
-            }
+          <SetStats
+            totals={totals}
+            measurementSystem={preferences.measurementSystem}
+            volumeLabel="Training volume"
           />
         </StatList>
         {sessions.length === 0 ? (
