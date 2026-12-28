@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  formatCalories,
   formatMeasurement,
   fromInput,
   roundCanonical,
@@ -61,10 +60,4 @@ test("never shows or stores a small value as zero", () => {
   assert.equal(roundCanonical("weight", 1.00005), 1.0001);
   // Validation sees the value as typed and refuses it.
   assert.equal(fromInput("distance", "0.000001", "METRIC"), 0.001);
-});
-
-test("groups the digits of large calorie totals", () => {
-  assert.equal(formatCalories(0), "0 kcal");
-  assert.equal(formatCalories(9999), "9999 kcal");
-  assert.equal(formatCalories(1234567), "1\u00a0234\u00a0567 kcal");
 });

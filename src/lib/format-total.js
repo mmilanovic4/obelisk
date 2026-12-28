@@ -1,0 +1,32 @@
+import { toRounded, unitSymbol } from "@/lib/units";
+
+/*
+ * Texts for totals, such as in summary cards. They are shorter than the values of a
+ * single activity, which keep their full precision (see formatDuration and
+ * formatMeasurement). The caller decides what to show when nothing was recorded.
+ */
+
+const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+/** 1250 becomes "1,250". */
+export const formatCount = (value) => number.format(value);
+
+/** 37530 becomes "10h 25m". Seconds are left out, not rounded. */
+export function formatTotalDuration(seconds) {
+  if (seconds > 0 && seconds < 60) return "<1m";
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const parts = [hours && `${number.format(hours)}h`, minutes && `${minutes}m`];
+  return parts.filter(Boolean).join(" ") || "0m";
+}
+
+/** 4972 becomes "4,972 kcal". */
+export const formatTotalCalories = (value) => `${number.format(value)} kcal`;
+
+/** Meters as "8.09 km" or "5.03 mi", also below one kilometer. */
+export function formatTotalDistance(meters, system) {
+  const value = toRounded("distance", meters, system);
+  // Zero would mean something else.
+  const text = meters > 0 && value === 0 ? "<0.01" : number.format(value);
+  return `${text} ${unitSymbol("distance", system)}`;
+}

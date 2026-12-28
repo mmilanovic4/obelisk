@@ -11,7 +11,12 @@ import {
 import { LabelList } from "@/features/fitness/label-badge";
 import { SportIcon } from "@/features/fitness/sport-icon";
 import { formatDate, formatDuration, formatWeekday } from "@/lib/datetime";
-import { formatCalories, formatMeasurement } from "@/lib/units";
+import {
+  formatTotalCalories,
+  formatTotalDistance,
+  formatTotalDuration,
+} from "@/lib/format-total";
+import { formatMeasurement } from "@/lib/units";
 import { cn } from "@/lib/utils";
 
 /** Joins what was recorded. A narrow column breaks between the values, not within one. */
@@ -89,10 +94,10 @@ function DayRow({ date, totals, preferences }) {
           <DayLabel date={date} dateFormat={preferences.dateFormat} />
           <span>
             {joinValues([
-              format(totals.duration, formatDuration),
-              format(totals.calories, formatCalories),
+              format(totals.duration, formatTotalDuration),
+              format(totals.calories, formatTotalCalories),
               format(totals.distance, (value) =>
-                formatMeasurement("distance", value, preferences.measurementSystem),
+                formatTotalDistance(value, preferences.measurementSystem),
               ),
             ])}
           </span>

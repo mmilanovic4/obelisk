@@ -25,6 +25,10 @@ export const unitSymbol = (quantity, system) => UNITS[quantity][system].symbol;
 /** Rounds a canonical value to the precision the database stores. */
 export const roundCanonical = (quantity, value) => round(value, UNITS[quantity].decimals);
 
+/** Canonical value as a number in the user's unit, with up to two decimals. */
+export const toRounded = (quantity, canonical, system) =>
+  round(canonical / UNITS[quantity][system].factor, 2);
+
 /** Canonical value as an editable string in the user's unit. */
 export function toInput(quantity, canonical, system) {
   if (canonical === null) return "";
@@ -57,11 +61,4 @@ export function formatMeasurement(quantity, canonical, system) {
     return `${round(canonical, canonical < 10 ? 2 : 0)} m`;
   }
   return `${toInput(quantity, canonical, system)} ${unitSymbol(quantity, system)}`;
-}
-
-/** Groups the digits from 10 000 on with a space, which no format reads as a decimal. */
-export function formatCalories(value) {
-  const digits = String(value);
-  const text = value < 10_000 ? digits : digits.replace(/\B(?=(\d{3})+$)/g, "\u00a0");
-  return `${text} kcal`;
 }

@@ -1,5 +1,9 @@
-import { formatDuration } from "@/lib/datetime";
-import { formatCalories, formatMeasurement } from "@/lib/units";
+import {
+  formatCount,
+  formatTotalCalories,
+  formatTotalDistance,
+  formatTotalDuration,
+} from "@/lib/format-total";
 
 function Stat({ label, value, note }) {
   return (
@@ -17,25 +21,25 @@ export function ActivityStats({ totals, measurementSystem }) {
   const value = ({ sum }, format) => (sum === null ? "–" : format(sum));
   const note = ({ known }) =>
     known < count &&
-    (known === 0 ? "Not recorded" : `From ${known} of ${count} activities`);
+    (known === 0
+      ? "Not recorded"
+      : `From ${formatCount(known)} of ${formatCount(count)} activities`);
   const stats = [
-    { label: "Activities", value: count },
+    { label: "Activities", value: formatCount(count) },
     {
       label: "Duration",
-      value: value(totals.duration, formatDuration),
+      value: value(totals.duration, formatTotalDuration),
       note: note(totals.duration),
     },
     {
       label: "Calories",
-      value: value(totals.calories, formatCalories),
+      value: value(totals.calories, formatTotalCalories),
       note: note(totals.calories),
     },
     {
       // Without a note, because many sports have no distance to record.
       label: "Distance",
-      value: value(totals.distance, (sum) =>
-        formatMeasurement("distance", sum, measurementSystem),
-      ),
+      value: value(totals.distance, (sum) => formatTotalDistance(sum, measurementSystem)),
     },
   ];
   return (
