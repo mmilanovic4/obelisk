@@ -108,6 +108,50 @@ test("removing a passkey needs a recent session that still exists", async () => 
   await account.deletePasskey(idUser, recent.id, id);
 });
 
+const getSessionIds = async () =>
+  (await db.session.findMany()).map(({ id }) => id).sort();
+
+test("signs out one other session or all of them, but never its own", async () => {
+  const [own, second, third] = [
+    await addSession(),
+    await addSession(),
+    await addSession(),
+  ];
+  await account.deleteOtherSession(idUser, own.id, own.id);
+  assert.equal((await getSessionIds()).length, 3);
+
+  await account.deleteOtherSession(idUser, own.id, second.id);
+  assert.deepEqual(await getSessionIds(), [own.id, third.id].sort());
+  // Already signed out, for example in another tab.
+  await account.deleteOtherSession(idUser, own.id, second.id);
+
+  await addSession();
+  await account.deleteOtherSessions(idUser, own.id);
+  assert.deepEqual(await getSessionIds(), [own.id]);
+});
+
+test("a session that has ended cannot sign out others", async () => {
+  const ended = await addSession();
+  await db.session.update({ where: { id: ended.id }, data: { expiresAt: new Date(0) } });
+  const other = await addSession();
+  for (const id of [ended.id, randomUUID()]) {
+    await assert.rejects(account.deleteOtherSessions(idUser, id), /signed out/);
+    await assert.rejects(account.deleteOtherSession(idUser, id, other.id), /signed out/);
+  }
+  assert.equal(await db.session.count(), 2);
+});
+
+test("sessions of another account are left alone", async () => {
+  const own = await addSession();
+  const data = { name: "Other", firstName: "Other", lastName: "" };
+  const user = await db.user.create({ data: { ...data, email: "other@example.com" } });
+  const foreign = await addSession();
+  await db.session.update({ where: { id: foreign.id }, data: { idUser: user.id } });
+  await account.deleteOtherSession(idUser, own.id, foreign.id);
+  await account.deleteOtherSessions(idUser, own.id);
+  assert.equal(await db.session.count(), 2);
+});
+
 test("recovery revokes everything and replaces the setup link", async () => {
   const { token: earlier } = await account.issueSetupLink({ revokePasskeys: false });
   await addPasskey();

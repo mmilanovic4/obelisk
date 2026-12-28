@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
 
-import { deletePasskey } from "@/lib/account";
+import { deleteOtherSession, deleteOtherSessions, deletePasskey } from "@/lib/account";
 import { parseInput, runAction } from "@/lib/action";
 import { getAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -56,6 +56,20 @@ export async function renamePasskey(input) {
 export async function removePasskey(input) {
   return runAction(async (user) => {
     await deletePasskey(user.id, user.idSession, parseInput(z.uuid(), input));
+    revalidatePath("/settings/security");
+  });
+}
+
+export async function signOutSession(input) {
+  return runAction(async (user) => {
+    await deleteOtherSession(user.id, user.idSession, parseInput(z.uuid(), input));
+    revalidatePath("/settings/security");
+  });
+}
+
+export async function signOutOtherSessions() {
+  return runAction(async (user) => {
+    await deleteOtherSessions(user.id, user.idSession);
     revalidatePath("/settings/security");
   });
 }
