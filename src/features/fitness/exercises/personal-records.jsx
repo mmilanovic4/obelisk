@@ -1,5 +1,6 @@
 import { Stat, StatList } from "@/components/stat";
 import { TextLink } from "@/components/text-link";
+import { ESTIMATE_LABEL, EstimateInfo } from "@/features/fitness/exercises/estimate-info";
 import { MAX_ESTIMATE_REPS } from "@/features/fitness/exercises/metrics";
 import { formatReps, formatSet } from "@/features/fitness/set-list";
 import { formatDate } from "@/lib/datetime";
@@ -17,7 +18,8 @@ export function PersonalRecords({ records, preferences }) {
       missing: "No weight recorded",
     },
     {
-      label: "Estimated 1RM",
+      label: ESTIMATE_LABEL,
+      info: <EstimateInfo />,
       record: records.estimate,
       getValue: ({ value }) => formatTotalWeight(value, system),
       getDetail: ({ set }) => `From ${formatSet(set, system)}`,
@@ -40,10 +42,11 @@ export function PersonalRecords({ records, preferences }) {
   ];
   return (
     <StatList label="Personal records">
-      {items.map(({ label, record, getValue, getDetail, missing }) => (
+      {items.map(({ label, info, record, getValue, getDetail, missing }) => (
         <Stat
           key={label}
           label={label}
+          info={info}
           value={record ? getValue(record.best) : "–"}
           note={
             record ? (

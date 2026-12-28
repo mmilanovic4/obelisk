@@ -7,10 +7,14 @@ export function StatList({ label, children }) {
   );
 }
 
-export function Stat({ label, value, note }) {
+/** `info` is an `InfoPopover` that explains the label. */
+export function Stat({ label, info, value, note }) {
   return (
     <div className="rounded-lg border bg-card px-3 py-2">
-      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dt className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+        {label}
+        {info}
+      </dt>
       <dd className="text-lg font-semibold tabular-nums">{value}</dd>
       {note && <dd className="text-xs text-muted-foreground tabular-nums">{note}</dd>}
     </div>

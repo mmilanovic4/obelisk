@@ -1,3 +1,4 @@
+import { ESTIMATE_LABEL, EstimateInfo } from "@/features/fitness/exercises/estimate-info";
 import { ProgressChart } from "@/features/fitness/exercises/progress-chart";
 import {
   findBestEstimate,
@@ -77,7 +78,8 @@ export function ExerciseCharts({ sessions, preferences }) {
       />
       <ProgressChart
         type="line"
-        title="Estimated 1RM"
+        title={ESTIMATE_LABEL}
+        info={<EstimateInfo />}
         unit={unit}
         requirement={`It takes a weight and 1–${MAX_ESTIMATE_REPS} reps.`}
         points={toPoints((sets) => {

@@ -53,7 +53,15 @@ function describeSparse(known, requirement) {
  * One value for each activity, in the given order and at equal distances. A `value` of
  * null leaves its place empty, and the line has a gap there.
  */
-export function ProgressChart({ type, title, unit, points, requirement, className }) {
+export function ProgressChart({
+  type,
+  title,
+  info,
+  unit,
+  points,
+  requirement,
+  className,
+}) {
   const idTitle = useId();
   const known = points.filter((point) => point.value !== null);
   const missing = points.length - known.length;
@@ -95,9 +103,12 @@ export function ProgressChart({ type, title, unit, points, requirement, classNam
       className={cn("flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-3", className)}
     >
       <figcaption>
-        <h3 id={idTitle} className="text-sm font-medium">
-          {title} <span className="font-normal text-muted-foreground">({unit})</span>
-        </h3>
+        <div className="flex items-center gap-1.5">
+          <h3 id={idTitle} className="text-sm font-medium">
+            {title} <span className="font-normal text-muted-foreground">· {unit}</span>
+          </h3>
+          {info}
+        </div>
         {!isSparse && missing > 0 && (
           <p className="text-xs text-muted-foreground">
             Empty places are activities without a value ({missing} of {points.length}).
