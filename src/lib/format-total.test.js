@@ -6,6 +6,7 @@ import {
   formatTotalCalories,
   formatTotalDistance,
   formatTotalDuration,
+  formatTotalWeight,
 } from "@/lib/format-total";
 
 test("total durations have no seconds and no zero units", () => {
@@ -49,4 +50,11 @@ test("a very short total distance is not zero", () => {
   assert.equal(formatTotalDistance(4, "METRIC"), "<0.01 km");
   assert.equal(formatTotalDistance(5, "METRIC"), "0.01 km");
   assert.equal(formatTotalDistance(5, "IMPERIAL"), "<0.01 mi");
+});
+
+test("total weights follow the measurement system", () => {
+  assert.equal(formatTotalWeight(12500, "METRIC"), "12,500 kg");
+  assert.equal(formatTotalWeight(12500, "IMPERIAL"), "27,557.78 lb");
+  assert.equal(formatTotalWeight(0, "METRIC"), "0 kg");
+  assert.equal(formatTotalWeight(0.001, "METRIC"), "<0.01 kg");
 });

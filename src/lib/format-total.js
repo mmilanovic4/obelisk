@@ -23,10 +23,18 @@ export function formatTotalDuration(seconds) {
 /** 4972 becomes "4,972 kcal". */
 export const formatTotalCalories = (value) => `${number.format(value)} kcal`;
 
-/** Meters as "8.09 km" or "5.03 mi", also below one kilometer. */
-export function formatTotalDistance(meters, system) {
-  const value = toRounded("distance", meters, system);
+/** With up to two decimals in the user's unit, whatever the size of the value. */
+function formatTotalMeasurement(quantity, canonical, system) {
+  const value = toRounded(quantity, canonical, system);
   // Zero would mean something else.
-  const text = meters > 0 && value === 0 ? "<0.01" : number.format(value);
-  return `${text} ${unitSymbol("distance", system)}`;
+  const text = canonical > 0 && value === 0 ? "<0.01" : number.format(value);
+  return `${text} ${unitSymbol(quantity, system)}`;
 }
+
+/** Meters as "8.09 km" or "5.03 mi", also below one kilometer. */
+export const formatTotalDistance = (meters, system) =>
+  formatTotalMeasurement("distance", meters, system);
+
+/** Kilograms as "12,500 kg" or "27,557.78 lb". */
+export const formatTotalWeight = (kilograms, system) =>
+  formatTotalMeasurement("weight", kilograms, system);

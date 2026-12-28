@@ -4,14 +4,14 @@ A personal dashboard for managing data across life domains. It can be self-hoste
 Docker and any PostgreSQL server.
 
 Fitness is the first module: record activities by hand or import them as JSON
-written by an AI assistant, and manage the sports, exercises, locations,
-devices and labels they refer to. Obelisk is private, built for one user and signs in with
+written by an AI assistant, follow the history and records of each exercise, and manage the
+sports, exercises, locations, devices and labels they refer to. Obelisk is private, built for one user and signs in with
 passkeys only.
 
 ## Stack
 
 Next.js (App Router), React, JavaScript, Tailwind CSS, shadcn/ui, Prisma,
-PostgreSQL, Better Auth and Zod.
+PostgreSQL, Better Auth, Zod and Recharts.
 
 Production runs on Vercel at <https://obelisk.milos.fyi>, with its database on Neon.
 Both are in Frankfurt, because every page queries the database several times. Neither is
@@ -266,6 +266,26 @@ current page. The Daily view does the same for each day.
 - **Today** is the date in the browser's timezone, which the browser sends in the
   `timezone` cookie. This week, month and year are the whole calendar periods around it.
   Weeks start on Monday.
+
+## Exercise history
+
+The Exercises page lists every exercise that an activity contains, the latest first. The
+catalog is where exercises are added, renamed and deleted. Everything is calculated from the
+activities each time, so an edit or a deletion also changes the records.
+
+- **A session** is one activity with the exercise, even if it contains it more than once.
+- **Volume** is weight × repetitions, added up. Weights are used as recorded, without
+  adding a barbell or doubling dumbbells.
+- **Estimated 1RM** follows the Epley formula, weight × (1 + repetitions / 30), and is the
+  weight itself for a single repetition. Only sets with a weight above zero and 1 to 10
+  repetitions have one.
+- **Sets without a weight** count as sets and repetitions, but have no volume and no
+  estimate. A dash means that there is no value. A recorded weight of `0` is a value.
+- **Personal records** are of all time and ignore the selected period. A repeated record
+  stays with the activity that reached it first. Of equal weights the one with more
+  repetitions counts, and of equal repetitions the one with more weight.
+- **Charts** have one place for each activity, at equal distances. An activity without a
+  value leaves its place empty, and with fewer than two values there is only a text.
 
 ## JSON import
 

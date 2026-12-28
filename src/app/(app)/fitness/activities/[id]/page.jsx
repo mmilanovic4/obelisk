@@ -4,10 +4,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/page-header";
+import { TextLink } from "@/components/text-link";
 import { Button } from "@/components/ui/button";
 import { DeleteActivityButton } from "@/features/fitness/activities/delete-activity-button";
 import { getActivity } from "@/features/fitness/activities/queries";
+import { exerciseHref } from "@/features/fitness/exercises/href";
 import { LabelList } from "@/features/fitness/label-badge";
+import { SetList } from "@/features/fitness/set-list";
 import { getPreferences } from "@/features/preferences/queries";
 import { formatDate, formatDuration, formatTime } from "@/lib/datetime";
 import { requireUser } from "@/lib/session";
@@ -98,21 +101,12 @@ export default async function ActivityPage({ params }) {
           <ol className="flex flex-col gap-3">
             {activity.exercises.map((item) => (
               <li key={item.id} className="flex flex-col gap-2 rounded-lg border bg-card p-4">
-                <h3 className="font-medium">{item.exercise.name}</h3>
-                {item.sets.length > 0 && (
-                  <ol className="flex flex-wrap gap-2">
-                    {item.sets.map((set) => (
-                      <li
-                        key={set.id}
-                        className="rounded-md bg-muted px-2 py-1 text-sm tabular-nums"
-                      >
-                        {set.weight === null
-                          ? `${set.reps} reps`
-                          : `${formatMeasurement("weight", set.weight, measurementSystem)} × ${set.reps}`}
-                      </li>
-                    ))}
-                  </ol>
-                )}
+                <h3 className="font-medium">
+                  <TextLink href={exerciseHref(item.exercise.id)}>
+                    {item.exercise.name}
+                  </TextLink>
+                </h3>
+                <SetList sets={item.sets} measurementSystem={measurementSystem} />
                 {item.notes && (
                   <p className="text-sm whitespace-pre-wrap text-muted-foreground">
                     {item.notes}

@@ -1,6 +1,12 @@
 "use client";
 
-import { ActivityIcon, LibraryIcon, LogOutIcon, SettingsIcon } from "lucide-react";
+import {
+  ActivityIcon,
+  DumbbellIcon,
+  LibraryIcon,
+  LogOutIcon,
+  SettingsIcon,
+} from "lucide-react";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -27,6 +33,7 @@ import { authClient } from "@/lib/auth-client";
 
 const FITNESS_LINKS = [
   { href: "/fitness/activities", label: "Activities", icon: ActivityIcon },
+  { href: "/fitness/exercises", label: "Exercises", icon: DumbbellIcon },
   { href: "/fitness/catalog", label: "Catalog", icon: LibraryIcon },
 ];
 

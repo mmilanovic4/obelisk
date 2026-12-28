@@ -4,6 +4,7 @@ import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { TextLink } from "@/components/text-link";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,7 @@ import {
 import { deleteCatalogEntry } from "@/features/fitness/catalog/actions";
 import { CATALOG } from "@/features/fitness/catalog/config";
 import { EntryDialog } from "@/features/fitness/catalog/entry-dialog";
+import { exerciseHref } from "@/features/fitness/exercises/href";
 import { LabelBadge } from "@/features/fitness/label-badge";
 import { SportIcon } from "@/features/fitness/sport-icon";
 
@@ -86,6 +88,11 @@ export function CatalogManager({ type, entries }) {
                     </div>
                   ) : type === "labels" ? (
                     <LabelBadge label={entry} />
+                  ) : type === "exercises" ? (
+                    // One request for each exercise would be too many.
+                    <TextLink href={exerciseHref(entry.id)} prefetch={false}>
+                      {entry.name}
+                    </TextLink>
                   ) : (
                     entry.name
                   )}

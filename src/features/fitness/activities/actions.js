@@ -16,6 +16,7 @@ export async function createActivity(idInput, input) {
     const id = parseInput(z.uuid(), idInput);
     await saveNewActivity(user.id, id, parseInput(activityInputSchema, input));
     revalidatePath("/fitness/activities");
+    revalidatePath("/fitness/exercises", "layout");
   });
 }
 
@@ -26,6 +27,7 @@ export async function editActivity(idInput, revisionInput, input) {
     const revision = parseInput(z.int().min(1), revisionInput);
     await updateActivity(user.id, id, revision, parseInput(activityInputSchema, input));
     revalidatePath("/fitness/activities", "layout");
+    revalidatePath("/fitness/exercises", "layout");
   });
 }
 

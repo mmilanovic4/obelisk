@@ -30,7 +30,8 @@ function truncateSearch(text) {
   return text.slice(0, MAX_SEARCH_LENGTH - (isSplit ? 1 : 0));
 }
 
-const urlSchema = z.object({
+/** Everything that an address can contain. Anything malformed is ignored. */
+export const urlSchema = z.object({
   q: z
     .string()
     .transform(truncateSearch)
@@ -63,10 +64,10 @@ export const activityFiltersSchema = urlSchema.transform(
   }),
 );
 
-const toIsoDate = (date) => date.toISOString().slice(0, 10);
+export const toIsoDate = (date) => date.toISOString().slice(0, 10);
 
 /** Prisma passes these on to LIKE, where they would match any text. */
-const escapeLike = (text) => text.replace(/[\\%_]/g, "\\$&");
+export const escapeLike = (text) => text.replace(/[\\%_]/g, "\\$&");
 
 function toWhere(idUser, { q, sport, label, from, to }) {
   const contains = { contains: q && escapeLike(q), mode: "insensitive" };

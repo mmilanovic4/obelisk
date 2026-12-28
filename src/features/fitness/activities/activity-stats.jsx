@@ -1,19 +1,10 @@
+import { Stat, StatList } from "@/components/stat";
 import {
   formatCount,
   formatTotalCalories,
   formatTotalDistance,
   formatTotalDuration,
 } from "@/lib/format-total";
-
-function Stat({ label, value, note }) {
-  return (
-    <div className="rounded-lg border bg-card px-3 py-2">
-      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums">{value}</dd>
-      {note && <dd className="text-xs text-muted-foreground tabular-nums">{note}</dd>}
-    </div>
-  );
-}
 
 /** Totals of all matching activities. A dash means that nothing was recorded, not zero. */
 export function ActivityStats({ totals, measurementSystem }) {
@@ -43,10 +34,10 @@ export function ActivityStats({ totals, measurementSystem }) {
     },
   ];
   return (
-    <dl aria-label="Totals" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <StatList label="Totals">
       {stats.map((stat) => (
         <Stat key={stat.label} {...stat} />
       ))}
-    </dl>
+    </StatList>
   );
 }

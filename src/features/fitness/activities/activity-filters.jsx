@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { DateInput } from "@/components/date-input";
 import { PendingButton } from "@/components/pending-button";
@@ -11,23 +11,13 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 
-import {
-  MAX_SEARCH_LENGTH,
-  PERIODS,
-  TIMEZONE_COOKIE,
-} from "@/features/fitness/activities/config";
+import { MAX_SEARCH_LENGTH, PERIODS } from "@/features/fitness/activities/config";
 import { activitiesHref } from "@/features/fitness/activities/href";
+import { sendTimezone, useTimezone } from "@/features/fitness/activities/use-timezone";
 import { formatDate, parseDate } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 
 const CUSTOM = "custom";
-
-/** Tells the server which day it is here. Returns the timezone. */
-function sendTimezone() {
-  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-  document.cookie = `${TIMEZONE_COOKIE}=${encodeURIComponent(timeZone)}; path=/; max-age=31536000; samesite=lax`;
-  return timeZone;
-}
 
 /** `timezone` is the one the server used for this page. */
 export function ActivityFiltersForm({
@@ -56,12 +46,8 @@ export function ActivityFiltersForm({
     ? { ...filters, q: undefined, sport: undefined, label: undefined, page: undefined }
     : { view, month, day };
   const isCustom = !isCalendar && values.period === CUSTOM;
-  const dependsOnToday = isCalendar || !!filters.period;
 
-  // The cookie is missing when a link is opened first, and outdated after a journey.
-  useEffect(() => {
-    if (dependsOnToday && sendTimezone() !== timezone) router.refresh();
-  }, [dependsOnToday, timezone, router]);
+  useTimezone(timezone, isCalendar || !!filters.period);
 
   function submit(event) {
     event.preventDefault();

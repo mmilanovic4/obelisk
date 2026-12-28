@@ -48,6 +48,7 @@ export async function confirmImport(input) {
   return runAction(async (user) => {
     const result = await saveImport(user.id, parseInput(confirmSchema, input));
     revalidatePath("/fitness/activities");
+    revalidatePath("/fitness/exercises", "layout");
     return result;
   });
 }

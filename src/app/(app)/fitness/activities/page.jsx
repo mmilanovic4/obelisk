@@ -1,10 +1,11 @@
-import { ChevronLeftIcon, ChevronRightIcon, FileJsonIcon, PlusIcon } from "lucide-react";
+import { FileJsonIcon, PlusIcon } from "lucide-react";
 
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/page-header";
+import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { ActivityCalendar } from "@/features/fitness/activities/activity-calendar";
@@ -116,31 +117,11 @@ export default async function ActivitiesPage({ searchParams }) {
         )}
       </div>
 
-      {pageCount > 1 && (
-        <nav aria-label="Pagination" className="flex items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground tabular-nums">
-            Page {page} of {pageCount}
-          </p>
-          <div className="flex gap-2">
-            {page > 1 && (
-              <Button asChild variant="outline">
-                <Link href={activitiesHref({ ...filters, page: page - 1 })}>
-                  <ChevronLeftIcon />
-                  Previous
-                </Link>
-              </Button>
-            )}
-            {page < pageCount && (
-              <Button asChild variant="outline">
-                <Link href={activitiesHref({ ...filters, page: page + 1 })}>
-                  Next
-                  <ChevronRightIcon />
-                </Link>
-              </Button>
-            )}
-          </div>
-        </nav>
-      )}
+      <Pagination
+        page={page}
+        pageCount={pageCount}
+        hrefTo={(target) => activitiesHref({ ...filters, page: target })}
+      />
     </>
   );
 }
