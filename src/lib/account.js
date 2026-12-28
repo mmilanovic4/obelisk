@@ -106,3 +106,23 @@ export async function deletePasskey(idUser, idSession, id) {
     await tx.session.deleteMany({ where: { idUser, id: { not: idSession } } });
   }, TRANSACTION_OPTIONS);
 }
+
+/** Never ends the session that asks for it, and does nothing if none is left. */
+async function deleteOthers(idUser, idSession, where) {
+  await db.$transaction(async (tx) => {
+    await lockAccount(tx, idUser);
+    const own = { id: idSession, idUser, expiresAt: { gt: new Date() } };
+    if (!(await tx.session.count({ where: own }))) {
+      throw new UserError("You have been signed out. Sign in again.");
+    }
+    await tx.session.deleteMany({
+      where: { AND: [where, { idUser, id: { not: idSession } }] },
+    });
+  }, TRANSACTION_OPTIONS);
+}
+
+export const deleteOtherSession = (idUser, idSession, id) =>
+  deleteOthers(idUser, idSession, { id });
+
+export const deleteOtherSessions = (idUser, idSession) =>
+  deleteOthers(idUser, idSession, {});

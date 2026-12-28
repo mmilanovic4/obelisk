@@ -201,6 +201,9 @@ only one, and relies on [recovery](#recovery) if it is lost. The last passkey ca
 removed. Removing one signs out every other device. Adding and removing passkeys requires
 confirming a passkey within the last five minutes.
 
+The same page lists every session and can sign out one or all of the others. Opening
+`/login` also signs out the browser it is opened in.
+
 ### Recovery
 
 If every passkey is lost, the same command gives access again. Anyone who can run
