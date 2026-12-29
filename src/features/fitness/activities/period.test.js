@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  getToday,
   readTimezone,
   resolveMonth,
   resolvePeriod,
@@ -57,6 +58,18 @@ test("an unusable timezone cookie means UTC", () => {
   for (const value of [undefined, "", "Etc/Unknown", "Nowhere/City", "x".repeat(5000)]) {
     assert.equal(readTimezone(value), "UTC");
   }
+});
+
+test("today is the local date, also when the clocks change", () => {
+  const today = (timezone, now) => getToday(timezone, Temporal.Instant.from(now));
+  assert.equal(today("Europe/Belgrade", "2026-12-31T23:30:00Z"), "2027-01-01");
+  assert.equal(today("America/New_York", "2026-12-31T23:30:00Z"), "2026-12-31");
+  // These days have 23 and 25 hours.
+  assert.equal(today("Europe/Belgrade", "2026-03-28T23:00:00Z"), "2026-03-29");
+  assert.equal(today("Europe/Belgrade", "2026-03-29T21:59:59Z"), "2026-03-29");
+  assert.equal(today("Europe/Belgrade", "2026-10-24T22:00:00Z"), "2026-10-25");
+  assert.equal(today("Europe/Belgrade", "2026-10-25T22:59:59Z"), "2026-10-25");
+  assert.equal(today("Europe/Belgrade", "2026-10-25T23:00:00Z"), "2026-10-26");
 });
 
 const NOW = Temporal.Instant.from("2026-12-31T23:30:00Z");

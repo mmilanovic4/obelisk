@@ -249,6 +249,24 @@ Chrome with **Install**. It needs a connection. The service worker caches nothin
   changes. The Apple and maskable ones have no rounded corners, because the system cuts
   them. iOS keeps the old icon until the app is added again.
 
+## Consistency
+
+The app opens on the Overview page. Everything on it is calculated from the activities each
+time, so an edit or a deletion also changes the streaks.
+
+- **An active day** has at least one activity of any sport, including stretching. Several
+  activities on one date are still one active day.
+- **Current streak** counts consecutive active days up to today, or up to yesterday while
+  today has no activity yet.
+- **Longest streak** is of all time. Of equally long ones the first is shown.
+- **Days since last activity** counts calendar days and is 0 on a day with an activity.
+- **Active days** are those of the current month, out of its days so far including today.
+- **Dates** follow the same rules as in [Activity totals](#activity-totals), including what
+  today is. Activities with a later date do not count until that day.
+- **The heatmap** shows one calendar year, from the year of the first activity to the
+  current one. Its colors stand for 1, 2, 3 and at least 4 activities, in every year. The
+  arrow keys, Home and End move between its days.
+
 ## Activity totals
 
 The Activities page adds up all activities that match the filters, not only those on the
@@ -311,7 +329,7 @@ so the order matters:
    because a column was removed, split the change into two releases.
 3. Push to `main`.
 4. Open <https://obelisk.milos.fyi/api/health>. `version` changes with every build. Then
-   sign in and open the Activities page, because the health check does not query the
+   sign in and open the Overview page, because the health check does not query the
    database.
 
 If a version is broken, use **Instant Rollback** in Vercel. This brings back only the code.

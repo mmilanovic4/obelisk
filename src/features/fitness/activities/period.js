@@ -13,9 +13,15 @@ export function readTimezone(value) {
   }
 }
 
+const toPlainToday = (timezone, now) => now.toZonedDateTimeISO(timezone).toPlainDate();
+
+/** The date it is now, where the user is. */
+export const getToday = (timezone, now = Temporal.Now.instant()) =>
+  toPlainToday(timezone, now).toString();
+
 /** The first and last date of the whole period. Weeks start on Monday. */
 export function resolvePeriod(period, timezone, now = Temporal.Now.instant()) {
-  const today = now.toZonedDateTimeISO(timezone).toPlainDate();
+  const today = toPlainToday(timezone, now);
   const from = {
     week: () => today.subtract({ days: today.dayOfWeek - 1 }),
     month: () => today.with({ day: 1 }),
@@ -31,7 +37,7 @@ export function resolvePeriod(period, timezone, now = Temporal.Now.instant()) {
  * that month. `weeks` has a null for each place outside the month.
  */
 export function resolveMonth({ month, day }, timezone, now = Temporal.Now.instant()) {
-  const today = now.toZonedDateTimeISO(timezone).toPlainDate().toString();
+  const today = getToday(timezone, now);
   const shown = Temporal.PlainYearMonth.from(day ?? month ?? today);
   const first = shown.toPlainDate({ day: 1 });
   const dates = Array.from({ length: shown.daysInMonth }, (_, index) =>

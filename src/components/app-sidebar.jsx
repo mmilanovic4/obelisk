@@ -3,6 +3,7 @@
 import {
   ActivityIcon,
   DumbbellIcon,
+  LayoutDashboardIcon,
   LibraryIcon,
   LogOutIcon,
   SettingsIcon,
@@ -30,8 +31,10 @@ import {
 } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { authClient } from "@/lib/auth-client";
+import { HOME_PATH } from "@/lib/href";
 
 const FITNESS_LINKS = [
+  { href: "/fitness/overview", label: "Overview", icon: LayoutDashboardIcon },
   { href: "/fitness/activities", label: "Activities", icon: ActivityIcon },
   { href: "/fitness/exercises", label: "Exercises", icon: DumbbellIcon },
   { href: "/fitness/catalog", label: "Catalog", icon: LibraryIcon },
@@ -95,7 +98,7 @@ export function AppSidebar({ userName, initials }) {
     <Sidebar>
       <SidebarHeader>
         <Link
-          href="/fitness/activities"
+          href={HOME_PATH}
           className="flex items-center gap-2 rounded-md p-2 font-semibold tracking-tight text-sidebar-accent-foreground ring-sidebar-ring outline-hidden focus-visible:ring-2"
         >
           <Logo className="size-6" />

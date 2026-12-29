@@ -11,6 +11,7 @@ import { startSetup } from "@/features/security/actions";
 import { callPasskey } from "@/features/security/call-passkey";
 import { describePasskeyError } from "@/features/security/passkey-error";
 import { authClient } from "@/lib/auth-client";
+import { HOME_PATH } from "@/lib/href";
 
 /**
  * The token travels in the URL fragment, which browsers never send in requests,
@@ -57,7 +58,7 @@ export function SetupPasskey() {
       setStatus("ready");
       return;
     }
-    router.replace("/fitness/activities");
+    router.replace(HOME_PATH);
     router.refresh();
   }
 

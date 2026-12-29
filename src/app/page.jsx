@@ -1,11 +1,10 @@
 import { Logo } from "@/components/logo";
-
-const FIRST_PAGE = "/fitness/activities";
+import { HOME_PATH } from "@/lib/href";
 
 // The browser shows this page until the server answers. Two frames, because WebKit
 // otherwise often leaves before it has painted anything.
-const OPEN_FIRST_PAGE = `requestAnimationFrame(() =>
-  requestAnimationFrame(() => window.location.replace("${FIRST_PAGE}")),
+const OPEN_HOME = `requestAnimationFrame(() =>
+  requestAnimationFrame(() => window.location.replace("${HOME_PATH}")),
 );`;
 
 // The background_color of the manifest.
@@ -23,9 +22,9 @@ export default function StartPage() {
       className="flex min-h-svh items-center justify-center bg-[#142b50]"
     >
       <Logo className="size-28" />
-      <script dangerouslySetInnerHTML={{ __html: OPEN_FIRST_PAGE }} />
+      <script dangerouslySetInnerHTML={{ __html: OPEN_HOME }} />
       <noscript>
-        <meta httpEquiv="refresh" content={`0;url=${FIRST_PAGE}`} />
+        <meta httpEquiv="refresh" content={`0;url=${HOME_PATH}`} />
       </noscript>
     </main>
   );

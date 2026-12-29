@@ -8,6 +8,7 @@ import { PendingButton } from "@/components/pending-button";
 import { callPasskey } from "@/features/security/call-passkey";
 import { describePasskeyError } from "@/features/security/passkey-error";
 import { authClient } from "@/lib/auth-client";
+import { HOME_PATH } from "@/lib/href";
 
 /** Browsers may load a page before it is opened, which must not sign anyone out. */
 function onceOpened(callback, signal) {
@@ -59,7 +60,7 @@ export function SignInButton({ isSignedIn }) {
       setIsPending(false);
       return;
     }
-    router.replace("/fitness/activities");
+    router.replace(HOME_PATH);
     router.refresh();
   }
 

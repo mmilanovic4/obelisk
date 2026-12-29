@@ -11,6 +11,10 @@ const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 /** 1250 becomes "1,250". */
 export const formatCount = (value) => number.format(value);
 
+/** 1 becomes "1 day" and 12 becomes "12 days". */
+export const formatDays = (value) =>
+  `${formatCount(value)} ${value === 1 ? "day" : "days"}`;
+
 /** 37530 becomes "10h 25m". Seconds are left out, not rounded. */
 export function formatTotalDuration(seconds) {
   if (seconds > 0 && seconds < 60) return "<1m";

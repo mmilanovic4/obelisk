@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   formatCount,
+  formatDays,
   formatTotalCalories,
   formatTotalDistance,
   formatTotalDuration,
@@ -24,6 +25,15 @@ test("a total duration below one minute is not zero", () => {
   assert.equal(formatTotalDuration(59), "<1m");
   assert.equal(formatTotalDuration(1), "<1m");
   assert.equal(formatTotalDuration(0), "0m");
+});
+
+test("only one day is singular", () => {
+  assert.deepEqual([0, 1, 2, 1000].map(formatDays), [
+    "0 days",
+    "1 day",
+    "2 days",
+    "1,000 days",
+  ]);
 });
 
 test("groups the digits of counts and calories", () => {

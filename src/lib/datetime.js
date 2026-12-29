@@ -39,6 +39,11 @@ const month = new Intl.DateTimeFormat("en", {
 /** "2026-12" becomes "December 2026". */
 export const formatMonth = (iso) => month.format(new Date(iso));
 
+const shortMonth = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" });
+
+/** "2026-12" becomes "Dec". */
+export const formatShortMonth = (iso) => shortMonth.format(new Date(iso));
+
 /**
  * Accepts any common separator. Returns null when the text is not a real date
  * in the given order.
