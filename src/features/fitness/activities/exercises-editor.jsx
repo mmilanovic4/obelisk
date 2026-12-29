@@ -14,6 +14,8 @@ import {
 } from "@/features/fitness/activities/form-state";
 import { CatalogCombobox } from "@/features/fitness/catalog/catalog-combobox";
 
+import { refuseLetters } from "@/lib/typing";
+
 /** `onChange` gets a function that calculates the new list from the current one. */
 export function ExercisesEditor({ exercises, onChange, catalog, weightUnit }) {
   const update = (key, change) => onChange((current) => changeItem(current, key, change));
@@ -154,7 +156,9 @@ function SetRow({ path, label, number, set, onChange, weightUnit, controls }) {
           aria-label={`Weight in ${weightUnit}, ${label}, optional`}
           aria-invalid={!!weightError}
           value={set.weight}
-          onChange={(event) => onChange({ weight: event.target.value })}
+          onChange={({ target }) =>
+            onChange({ weight: refuseLetters(target, set.weight) })
+          }
         />
         <span aria-hidden="true" className="text-sm text-muted-foreground">
           ×
@@ -167,7 +171,7 @@ function SetRow({ path, label, number, set, onChange, weightUnit, controls }) {
           aria-label={`Repetitions, ${label}`}
           aria-invalid={!!repsError}
           value={set.reps}
-          onChange={(event) => onChange({ reps: event.target.value })}
+          onChange={({ target }) => onChange({ reps: refuseLetters(target, set.reps) })}
         />
         {controls}
       </div>

@@ -7,6 +7,7 @@ import { PendingButton } from "@/components/pending-button";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { refuseLetters } from "@/lib/typing";
 import { cn } from "@/lib/utils";
 
 const IssuesContext = createContext([]);
@@ -99,6 +100,7 @@ export function UnitInput({ unit, className, ...props }) {
   );
 }
 
+/** With an `inputMode`, which is only used for numbers, letters cannot be typed. */
 export function TextField({
   path,
   label,
@@ -118,7 +120,9 @@ export function TextField({
           {...control}
           {...props}
           {...(unit && { unit })}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={({ target }) =>
+            onChange(props.inputMode ? refuseLetters(target, props.value) : target.value)
+          }
         />
       )}
     </FormField>

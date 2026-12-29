@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { moveItem, removeItem } from "@/features/fitness/activities/form-state";
 
 import { completeTime, formatTime, parseTime } from "@/lib/datetime";
-import { completeTyping } from "@/lib/typing";
+import { completeTyping, refuseLetters } from "@/lib/typing";
 
 const DURATION_PARTS = [
   { key: "hours", unit: "h", label: "hours" },
@@ -17,6 +17,11 @@ const DURATION_PARTS = [
 ];
 
 export function DurationField({ value, onChange, ...field }) {
+  function change(key, input) {
+    const text = refuseLetters(input, value[key]);
+    // A refused letter must not turn a calculated duration into a typed one.
+    if (text !== value[key]) onChange({ ...value, [key]: text });
+  }
   return (
     <FormField {...field}>
       {({ id, ...control }) => (
@@ -31,7 +36,7 @@ export function DurationField({ value, onChange, ...field }) {
               inputMode="numeric"
               autoComplete="off"
               value={value[part.key]}
-              onChange={(event) => onChange({ ...value, [part.key]: event.target.value })}
+              onChange={(event) => change(part.key, event.target)}
             />
           ))}
         </div>
