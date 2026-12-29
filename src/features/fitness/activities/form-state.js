@@ -1,11 +1,12 @@
-import { formatDate, formatTime, parseDate, parseTime } from "@/lib/datetime";
+import { formatDate, formatTime, parseTime } from "@/lib/datetime";
 import { fromInput, toInput } from "@/lib/units";
 
 /*
  * The form keeps what the user typed as text, in the user's formats and units.
  * These functions convert to and from the canonical activity input. The formats
  * and units stay with the text: after a change of preferences elsewhere, the same
- * text would otherwise mean another date or distance.
+ * text would otherwise mean another time or distance. The date is already an ISO
+ * string, or null when its text is not a date (see DateInput).
  */
 
 const newKey = () => crypto.randomUUID();
@@ -72,7 +73,7 @@ export function toDurationText(seconds) {
 }
 
 export function toFormState(activity, preferences) {
-  const { dateFormat, timeFormat, measurementSystem } = preferences;
+  const { timeFormat, measurementSystem } = preferences;
   const time = (value) => (value ? formatTime(value, timeFormat) : "");
   const number = (value) => value?.toString() ?? "";
 
@@ -82,7 +83,7 @@ export function toFormState(activity, preferences) {
     idSport: activity?.sport.id ?? null,
     idLocation: activity?.location?.id ?? null,
     idLabels: (activity?.labels ?? []).map((label) => label.id),
-    date: activity ? formatDate(activity.date, dateFormat) : "",
+    date: activity?.date ?? "",
     startTime: time(activity?.startTime ?? null),
     endTime: time(activity?.endTime ?? null),
     // Null until the user picks one: the browser's timezone is suggested.
@@ -159,8 +160,7 @@ export function toActivityInput(state, context) {
     return total;
   };
 
-  const date = parseDate(state.date, dateFormat);
-  if (!date) {
+  if (!state.date) {
     issues.push({
       path: "date",
       message: `Enter a date such as ${formatDate("2026-12-26", dateFormat)}.`,
@@ -176,7 +176,7 @@ export function toActivityInput(state, context) {
     idSport: state.idSport ?? "",
     idLocation: state.idLocation,
     idLabels: state.idLabels,
-    date: date ?? "",
+    date: state.date ?? "",
     startTime: time("startTime", state.startTime),
     endTime: time("endTime", state.endTime),
     // Without a time, the suggested timezone would be a made-up fact.

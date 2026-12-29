@@ -382,7 +382,7 @@ test("an open form keeps the formats and units it was opened with", () => {
   assert.deepEqual(convert(activity, {}), expected);
 
   const typed = {
-    date: "04.03.2026",
+    date: "2026-03-04",
     startTime: "18:30",
     distance: "5",
     exercises: [{ idExercise: "e", notes: "", sets: [{ weight: "20", reps: "5" }] }],

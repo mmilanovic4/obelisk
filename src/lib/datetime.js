@@ -17,6 +17,8 @@ export const TIME_FORMATS = {
 
 const pad = (value) => String(value).padStart(2, "0");
 
+const DATE_SEPARATOR = /[./-]/;
+
 export function formatDate(iso, format) {
   const [year, month, day] = iso.split("-");
   return DATE_FORMATS[format]
@@ -45,18 +47,52 @@ const shortMonth = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UT
 export const formatShortMonth = (iso) => shortMonth.format(new Date(iso));
 
 /**
- * Accepts any common separator. Returns null when the text is not a real date
- * in the given order.
+ * Splits digits into parts of these lengths. A separator ends a part early, which then
+ * gets a leading zero. Whatever is too long stays in the last part.
+ */
+function toParts(text, lengths) {
+  const parts = [""];
+  const isLast = () => parts.length === lengths.length;
+  for (const char of text) {
+    if (/\d/.test(char)) {
+      if (parts.at(-1).length >= lengths[parts.length - 1] && !isLast()) parts.push("");
+      parts[parts.length - 1] += char;
+    } else if (parts.at(-1) && !isLast()) {
+      parts.push(pad(parts.pop()), "");
+    }
+  }
+  return parts;
+}
+
+/**
+ * Adds the separators and leading zeros to a date that is being typed, so "2612"
+ * becomes "26.12." and "6.1." becomes "06.01.". Digits are never dropped: a year cut
+ * off after two of them would be another year. An ISO date is converted, and text that
+ * cannot be a date stays as it is.
+ */
+export function completeDate(text, format) {
+  const trimmed = text.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return formatDate(trimmed, format);
+  if (/[^\d\s.,/-]/.test(trimmed)) return text;
+
+  const [separator] = DATE_FORMATS[format].match(DATE_SEPARATOR);
+  const lengths = DATE_FORMATS[format].split(separator).map((part) => part.length);
+  const parts = toParts(trimmed, lengths);
+  const isFull = parts.at(-1).length === lengths[parts.length - 1];
+  if (isFull && parts.length < lengths.length) parts.push("");
+  return parts.join(separator);
+}
+
+/**
+ * Accepts any common separator, or none. Returns null when the text is not a real
+ * date in the given order.
  */
 export function parseDate(text, format) {
-  const parts = text
-    .trim()
-    .replace(/\.$/, "")
-    .split(/[.,/-]/);
+  const parts = completeDate(text, format).split(DATE_SEPARATOR);
   if (parts.length !== 3 || !parts.every((part) => /^\d+$/.test(part))) {
     return null;
   }
-  const order = DATE_FORMATS[format].split(/[./-]/);
+  const order = DATE_FORMATS[format].split(DATE_SEPARATOR);
   const part = (name) => Number(parts[order.indexOf(name)]);
   const [year, month, day] = [part("YYYY"), part("MM"), part("DD")];
   if (year < 1900 || year > 9999) return null;
@@ -75,10 +111,24 @@ export function formatTime(time, format) {
   return `${value % 12 || 12}:${rest.join(":")} ${value < 12 ? "AM" : "PM"}`;
 }
 
-/** Accepts 24-hour and 12-hour text. Returns null when it is not a time. */
+/**
+ * Does for a 24-hour time what `completeDate` does for a date, so "1830" becomes
+ * "18:30". Seconds are optional, so no colon follows the minutes.
+ */
+export function completeTime(text) {
+  if (/[^\d:.,]/.test(text)) return text;
+  const parts = toParts(text, [2, 2, 2]);
+  if (parts.length === 1 && parts[0].length === 2) parts.push("");
+  return parts.join(":");
+}
+
+/**
+ * Accepts 24-hour and 12-hour text, the former also without a colon. Returns null when
+ * it is not a time.
+ */
 export function parseTime(text) {
   const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(?:([ap])\.?m\.?)?$/i.exec(
-    text.trim(),
+    completeTime(text.trim()),
   );
   if (!match) return null;
   const [, hourText, minute, second, meridiem] = match;

@@ -14,7 +14,6 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { MAX_SEARCH_LENGTH, PERIODS } from "@/features/fitness/activities/config";
 import { activitiesHref } from "@/features/fitness/activities/href";
 import { sendTimezone, useTimezone } from "@/features/fitness/activities/use-timezone";
-import { formatDate, parseDate } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 
 const CUSTOM = "custom";
@@ -35,8 +34,8 @@ export function ActivityFiltersForm({
     sport: filters.sport ?? "",
     label: filters.label ?? "",
     period: filters.period ?? (filters.from || filters.to ? CUSTOM : ""),
-    from: filters.from ? formatDate(filters.from, dateFormat) : "",
-    to: filters.to ? formatDate(filters.to, dateFormat) : "",
+    from: filters.from ?? "",
+    to: filters.to ?? "",
   });
   const [invalid, setInvalid] = useState([]);
   const { view, month, day } = filters;
@@ -51,17 +50,13 @@ export function ActivityFiltersForm({
 
   function submit(event) {
     event.preventDefault();
-    const { q, sport, label, period } = values;
-    const next = { ...kept, q: q.trim(), sport, label };
+    const { q, sport, label, period, from, to } = values;
+    const next = { ...kept, q: q.trim(), sport, label, ...(isCustom && { from, to }) };
     if (!isCalendar && !isCustom) {
       next.period = period;
       if (period) sendTimezone();
     }
-    const bad = ["from", "to"].filter((key) => {
-      if (!isCustom || !values[key].trim()) return false;
-      next[key] = parseDate(values[key], dateFormat);
-      return !next[key];
-    });
+    const bad = ["from", "to"].filter((key) => isCustom && values[key] === null);
     setInvalid(bad);
     if (bad.length) return;
     startTransition(() => {
@@ -130,7 +125,15 @@ export function ActivityFiltersForm({
             id="filter-period"
             className="w-full"
             value={values.period}
-            onChange={(event) => setValues({ ...values, period: event.target.value })}
+            onChange={(event) =>
+              setValues({
+                ...values,
+                period: event.target.value,
+                // The date fields may go away, and with them text that is not a date.
+                from: values.from ?? "",
+                to: values.to ?? "",
+              })
+            }
           >
             <NativeSelectOption value="">All time</NativeSelectOption>
             {Object.entries(PERIODS).map(([period, label]) => (
@@ -152,7 +155,7 @@ export function ActivityFiltersForm({
               id={`filter-${key}`}
               format={dateFormat}
               aria-invalid={invalid.includes(key)}
-              value={values[key]}
+              defaultValue={values[key]}
               onChange={(value) => setValues({ ...values, [key]: value })}
             />
             {invalid.includes(key) && <FieldError>Not a valid date.</FieldError>}

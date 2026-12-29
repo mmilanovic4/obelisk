@@ -4,7 +4,7 @@ import { PlusIcon, Trash2Icon } from "lucide-react";
 
 import { FieldGrid, FormField, TextField } from "@/components/form";
 import { Button } from "@/components/ui/button";
-import { DurationField } from "@/features/fitness/activities/form-fields";
+import { DurationField, TimeField } from "@/features/fitness/activities/form-fields";
 import {
   changeItem,
   newRecording,
@@ -18,7 +18,7 @@ const NUMBER_FIELDS = [
 ];
 
 /** `onChange` gets a function that calculates the new list from the current one. */
-export function RecordingsEditor({ recordings, onChange, catalog, timePlaceholder }) {
+export function RecordingsEditor({ recordings, onChange, catalog, timeFormat }) {
   const add = () => {
     const item = newRecording();
     onChange((current) => [...current, item]);
@@ -62,19 +62,17 @@ export function RecordingsEditor({ recordings, onChange, catalog, timePlaceholde
               </Button>
             </div>
             <FieldGrid className="gap-y-3">
-              <TextField
+              <TimeField
                 path={`${path}.startTime`}
                 label="Start"
-                span="narrow"
-                placeholder={timePlaceholder}
+                format={timeFormat}
                 value={recording.startTime}
                 onChange={(startTime) => update({ startTime })}
               />
-              <TextField
+              <TimeField
                 path={`${path}.endTime`}
                 label="End"
-                span="narrow"
-                placeholder={timePlaceholder}
+                format={timeFormat}
                 value={recording.endTime}
                 onChange={(endTime) => update({ endTime })}
               />

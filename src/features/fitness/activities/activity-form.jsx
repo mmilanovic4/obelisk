@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { createActivity, editActivity } from "@/features/fitness/activities/actions";
 import { calculateElapsed } from "@/features/fitness/activities/elapsed";
 import { ExercisesEditor } from "@/features/fitness/activities/exercises-editor";
-import { DurationField } from "@/features/fitness/activities/form-fields";
+import { DurationField, TimeField } from "@/features/fitness/activities/form-fields";
 import {
   toActivityInput,
   toDurationText,
@@ -36,7 +36,7 @@ import { LabelsCombobox } from "@/features/fitness/catalog/labels-combobox";
 import { DEFAULT_COLOR } from "@/features/fitness/colors";
 
 import { callAction } from "@/lib/call-action";
-import { formatDuration, formatTime, parseDate, parseTime } from "@/lib/datetime";
+import { formatDuration, parseTime } from "@/lib/datetime";
 import { unitSymbol } from "@/lib/units";
 
 export function ActivityForm({
@@ -97,12 +97,11 @@ export function ActivityForm({
 
   const timezone = state.timezone ?? timezones?.current ?? "";
   const { dateFormat, timeFormat, measurementSystem } = state.preferences;
-  const timePlaceholder = formatTime("18:30", timeFormat);
   const startTime = parseTime(state.startTime);
   const endTime = parseTime(state.endTime);
   const endsNextDay = startTime && endTime && endTime < startTime;
   const elapsed = calculateElapsed({
-    date: parseDate(state.date, dateFormat),
+    date: state.date || null,
     startTime,
     endTime,
     timezone,
@@ -220,27 +219,25 @@ export function ActivityForm({
               <DateInput
                 {...control}
                 format={dateFormat}
-                value={state.date}
+                defaultValue={state.date}
                 onChange={(date) => update({ date })}
               />
             )}
           </FormField>
-          <TextField
+          <TimeField
             path="startTime"
             label="Start"
             optional
-            span="narrow"
-            placeholder={timePlaceholder}
+            format={timeFormat}
             value={state.startTime}
             onChange={(startTime) => update({ startTime })}
           />
-          <TextField
+          <TimeField
             path="endTime"
             label="End"
             optional
             hint={endsNextDay && "On the next day."}
-            span="narrow"
-            placeholder={timePlaceholder}
+            format={timeFormat}
             value={state.endTime}
             onChange={(endTime) => update({ endTime })}
           />
@@ -308,7 +305,7 @@ export function ActivityForm({
           recordings={state.recordings}
           onChange={updateList("recordings")}
           catalog={catalog}
-          timePlaceholder={timePlaceholder}
+          timeFormat={timeFormat}
         />
       </FieldSet>
 
