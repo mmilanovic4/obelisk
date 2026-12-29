@@ -4,7 +4,11 @@ import { ArrowDownIcon, ArrowUpIcon, Trash2Icon } from "lucide-react";
 
 import { FormField, UnitInput } from "@/components/form";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { moveItem, removeItem } from "@/features/fitness/activities/form-state";
+
+import { completeTime, formatTime, parseTime } from "@/lib/datetime";
+import { completeTyping } from "@/lib/typing";
 
 const DURATION_PARTS = [
   { key: "hours", unit: "h", label: "hours" },
@@ -31,6 +35,32 @@ export function DurationField({ value, onChange, ...field }) {
             />
           ))}
         </div>
+      )}
+    </FormField>
+  );
+}
+
+/**
+ * A time as text in the user's format. A 24-hour time needs only digits, unlike a
+ * 12-hour one, which ends with AM or PM.
+ */
+export function TimeField({ format, value, onChange, ...field }) {
+  const digitsOnly = format === "H24" && {
+    inputMode: "numeric",
+    onChange: (event) => onChange(completeTyping(event.target, value, completeTime)),
+    onBlur: () => onChange(parseTime(value) ?? value),
+  };
+  return (
+    <FormField span="narrow" {...field}>
+      {(control) => (
+        <Input
+          {...control}
+          autoComplete="off"
+          placeholder={formatTime("18:30", format)}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          {...digitsOnly}
+        />
       )}
     </FormField>
   );
