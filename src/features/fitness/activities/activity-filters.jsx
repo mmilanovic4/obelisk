@@ -125,15 +125,16 @@ export function ActivityFiltersForm({
             id="filter-period"
             className="w-full"
             value={values.period}
-            onChange={(event) =>
+            onChange={(event) => {
+              // The date fields may go away, and with them text that is not a date.
+              setInvalid([]);
               setValues({
                 ...values,
                 period: event.target.value,
-                // The date fields may go away, and with them text that is not a date.
                 from: values.from ?? "",
                 to: values.to ?? "",
-              })
-            }
+              });
+            }}
           >
             <NativeSelectOption value="">All time</NativeSelectOption>
             {Object.entries(PERIODS).map(([period, label]) => (

@@ -47,20 +47,30 @@ const shortMonth = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UT
 export const formatShortMonth = (iso) => shortMonth.format(new Date(iso));
 
 /**
- * Splits digits into parts of these lengths. A separator ends a part early, which then
- * gets a leading zero. Whatever is too long stays in the last part.
+ * Splits typed text into parts of these lengths, or returns null when that would be a
+ * guess. Digits without a separator may cover several parts, but only whole ones: "2612."
+ * is a day and a month, while "188:" is not an hour and a minute. After a separator at the
+ * end, the last part is empty.
  */
 function toParts(text, lengths) {
-  const parts = [""];
-  const isLast = () => parts.length === lengths.length;
-  for (const char of text) {
-    if (/\d/.test(char)) {
-      if (parts.at(-1).length >= lengths[parts.length - 1] && !isLast()) parts.push("");
-      parts[parts.length - 1] += char;
-    } else if (parts.at(-1) && !isLast()) {
-      parts.push(pad(parts.pop()), "");
+  const typed = text.replace(/[\s.,:/-]+$/, "");
+  if (!typed) return [""];
+  const isEnded = typed !== text;
+  const runs = typed.split(/\s*[.,:/-]\s*|\s+/);
+  const parts = [];
+  for (const [index, run] of runs.entries()) {
+    const hasSeparator = isEnded || index < runs.length - 1;
+    let rest = run;
+    while (parts.length < lengths.length - 1 && rest.length > lengths[parts.length]) {
+      parts.push(rest.slice(0, lengths[parts.length]));
+      rest = rest.slice(parts.at(-1).length);
     }
+    const isGuess = rest !== run && hasSeparator && rest.length < lengths[parts.length];
+    if (!run || isGuess) return null;
+    parts.push(hasSeparator ? pad(rest) : rest);
   }
+  if (parts.length > lengths.length) return null;
+  if (isEnded && parts.length < lengths.length) parts.push("");
   return parts;
 }
 
@@ -78,6 +88,7 @@ export function completeDate(text, format) {
   const [separator] = DATE_FORMATS[format].match(DATE_SEPARATOR);
   const lengths = DATE_FORMATS[format].split(separator).map((part) => part.length);
   const parts = toParts(trimmed, lengths);
+  if (!parts) return text;
   const isFull = parts.at(-1).length === lengths[parts.length - 1];
   if (isFull && parts.length < lengths.length) parts.push("");
   return parts.join(separator);
@@ -121,13 +132,14 @@ export function formatTime(time, format) {
 export function completeTime(text) {
   if (/[^\d:.,]/.test(text)) return text;
   const parts = toParts(text, [2, 2, 2]);
+  if (!parts) return text;
   if (parts.length === 1 && parts[0].length === 2) parts.push("");
   return parts.join(":");
 }
 
 /**
- * Whether text is short enough for a 24-hour time with seconds. Three digits in a row are
- * too many: "188:30" would otherwise be read as 18:08:30.
+ * Whether text is short enough for a 24-hour time with seconds. Three digits in a row, as
+ * in "188:30", are too many for any part of it.
  */
 export const fitsTime = (text) => text.length <= "HH:mm:ss".length && !/\d{3}/.test(text);
 

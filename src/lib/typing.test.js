@@ -75,6 +75,8 @@ test("a 24-hour time refuses more characters than it has with seconds", async ()
   assert.deepEqual(await type("18:30:1", "18:30:15|"), ["18:30:15", 8]);
   assert.deepEqual(await type("18:30:15", "18:30:155|"), ["18:30:15", 8]);
   assert.deepEqual(await type("18:30", "188|:30"), ["18:30", 2]);
+  assert.deepEqual(await type("", "188:30|"), ["", 0]);
+  assert.deepEqual(await type("", "123:45|"), ["", 0]);
   assert.deepEqual(await type("8:30", "1|8:30"), ["18:30", 1]);
   assert.deepEqual(await type("18:30", "18|30"), ["1830", 2]);
   assert.deepEqual(await type("1830", "18:|30"), ["18:30", 3]);

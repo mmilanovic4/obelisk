@@ -63,6 +63,24 @@ test("reads pasted dates without separators or in ISO format", () => {
   assert.equal(parseDate("", "DMY_DOT"), null);
 });
 
+test("never guesses which digits of a date belong together", () => {
+  const unclear = [
+    "26.1.20.26",
+    "12.03.20-26",
+    "261.2026",
+    "26..1.2026",
+    ".26.1.2026",
+    "26.12.2026.1",
+  ];
+  for (const text of unclear) {
+    assert.equal(completeDate(text, "DMY_DOT"), text);
+    assert.equal(parseDate(text, "DMY_DOT"), null);
+  }
+  for (const text of ["26.122026", "26. 12. 2026.", "26 12 2026", "26/12-2026"]) {
+    assert.equal(parseDate(text, "DMY_DOT"), "2026-12-26");
+  }
+});
+
 test("times round-trip in both formats", () => {
   for (const time of ["00:00", "00:05", "11:59", "12:00", "18:30:15", "23:59"]) {
     assert.equal(parseTime(formatTime(time, "H12")), time);
@@ -95,6 +113,14 @@ test("reads times without a colon", () => {
   assert.equal(parseTime("2460"), null);
   assert.equal(parseTime("18"), null);
   assert.equal(parseTime(""), null);
+});
+
+test("never guesses which digits of a time belong together", () => {
+  for (const text of ["188:30", "123:45", "183:0", "18::30", ":18:30", "18:30:15:20"]) {
+    assert.equal(completeTime(text), text);
+    assert.equal(parseTime(text), null);
+  }
+  assert.equal(parseTime("1830:15"), "18:30:15");
 });
 
 test("formats durations", () => {
