@@ -6,7 +6,13 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import { completeDate, DATE_FORMATS, formatDate, parseDate } from "@/lib/datetime";
+import {
+  completeDate,
+  DATE_FORMATS,
+  fitsDate,
+  formatDate,
+  parseDate,
+} from "@/lib/datetime";
 import { completeTyping } from "@/lib/typing";
 
 /**
@@ -54,6 +60,8 @@ export function DateInput({ defaultValue, onChange, format: currentFormat, ...pr
   const [text, setText] = useState(defaultValue ? formatDate(defaultValue, format) : "");
   const date = parseDate(text, format);
 
+  const complete = (typed) => completeDate(typed, format);
+
   function change(next) {
     setText(next);
     onChange(next.trim() ? parseDate(next, format) : "");
@@ -69,7 +77,7 @@ export function DateInput({ defaultValue, onChange, format: currentFormat, ...pr
         placeholder={DATE_FORMATS[format]}
         value={text}
         onChange={(event) =>
-          change(completeTyping(event.target, text, (typed) => completeDate(typed, format)))
+          change(completeTyping(event.target, text, complete, fitsDate))
         }
         onBlur={() => date && setText(formatDate(date, format))}
       />

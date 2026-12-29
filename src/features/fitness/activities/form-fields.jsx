@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { moveItem, removeItem } from "@/features/fitness/activities/form-state";
 
-import { completeTime, formatTime, parseTime } from "@/lib/datetime";
+import { completeTime, fitsTime, formatTime, parseTime } from "@/lib/datetime";
 import { completeTyping, refuseLetters } from "@/lib/typing";
 
 const DURATION_PARTS = [
@@ -52,7 +52,8 @@ export function DurationField({ value, onChange, ...field }) {
 export function TimeField({ format, value, onChange, ...field }) {
   const digitsOnly = format === "H24" && {
     inputMode: "numeric",
-    onChange: (event) => onChange(completeTyping(event.target, value, completeTime)),
+    onChange: (event) =>
+      onChange(completeTyping(event.target, value, completeTime, fitsTime)),
     onBlur: () => onChange(parseTime(value) ?? value),
   };
   return (

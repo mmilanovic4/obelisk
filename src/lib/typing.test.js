@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { completeDate, completeTime, fitsDate, fitsTime } from "@/lib/datetime";
 import { completeTyping, refuseLetters } from "@/lib/typing";
 
 const complete = (input, previous) =>
-  completeTyping(input, previous, (typed) => `${typed}+`);
+  completeTyping(
+    input,
+    previous,
+    (typed) => `${typed}+`,
+    () => true,
+  );
 
 /** Changes `previous` into `value`, with the cursor at `|`. */
 async function change(previous, value, handle = complete) {
@@ -43,4 +49,33 @@ test("numbers refuse letters and stay as they are typed", async () => {
   assert.deepEqual(await type("", "5 km|"), ["", 0]);
   // Also in a whole number, where saving reports it: 15 would be another number.
   assert.deepEqual(await type("1,", "1,5|"), ["1,5", 3]);
+});
+
+test("a date refuses more characters than it has", async () => {
+  const toDate = (typed) => completeDate(typed, "DMY_DOT");
+  const type = (previous, value) =>
+    change(previous, value, (input) => completeTyping(input, previous, toDate, fitsDate));
+  assert.deepEqual(await type("26.12.202", "26.12.2026|"), ["26.12.2026", 10]);
+  assert.deepEqual(await type("26.12.2026", "26.12.20261|"), ["26.12.2026", 10]);
+  assert.deepEqual(await type("26.12.2026", "266|.12.2026"), ["26.12.2026", 2]);
+  assert.deepEqual((await type("26.12.2026", "26.12.2026.|"))[0], "26.12.2026");
+  // Spaces around a pasted date do not count, but one that is too long is not cut off.
+  assert.deepEqual((await type("", " 2026-12-26 |"))[0], "26.12.2026");
+  assert.deepEqual(await type("", "26.12.20261|"), ["", 0]);
+  // Something longer, such as a year from the calendar, can still be deleted.
+  assert.deepEqual(await type("26.12.202612", "26.12.20261|"), ["26.12.20261", 11]);
+});
+
+test("a 24-hour time refuses more characters than it has with seconds", async () => {
+  const type = (previous, value) =>
+    change(previous, value, (input) =>
+      completeTyping(input, previous, completeTime, fitsTime),
+    );
+  assert.deepEqual((await type("18:30", "18:301|"))[0], "18:30:1");
+  assert.deepEqual(await type("18:30:1", "18:30:15|"), ["18:30:15", 8]);
+  assert.deepEqual(await type("18:30:15", "18:30:155|"), ["18:30:15", 8]);
+  assert.deepEqual(await type("18:30", "188|:30"), ["18:30", 2]);
+  assert.deepEqual(await type("8:30", "1|8:30"), ["18:30", 1]);
+  assert.deepEqual(await type("18:30", "18|30"), ["1830", 2]);
+  assert.deepEqual(await type("1830", "18:|30"), ["18:30", 3]);
 });

@@ -83,6 +83,9 @@ export function completeDate(text, format) {
   return parts.join(separator);
 }
 
+/** Whether text is short enough for a date. Every format has the same length. */
+export const fitsDate = (text) => text.length <= DATE_FORMATS.YMD_DASH.length;
+
 /**
  * Accepts any common separator, or none. Returns null when the text is not a real
  * date in the given order.
@@ -121,6 +124,12 @@ export function completeTime(text) {
   if (parts.length === 1 && parts[0].length === 2) parts.push("");
   return parts.join(":");
 }
+
+/**
+ * Whether text is short enough for a 24-hour time with seconds. Three digits in a row are
+ * too many: "188:30" would otherwise be read as 18:08:30.
+ */
+export const fitsTime = (text) => text.length <= "HH:mm:ss".length && !/\d{3}/.test(text);
 
 /**
  * Accepts 24-hour and 12-hour text, the former also without a colon. Returns null when
