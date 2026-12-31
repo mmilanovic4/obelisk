@@ -44,7 +44,7 @@ beforeEach(async () => {
   owner = await addUser();
 });
 
-const input = (date, idSport) => ({
+const input = (date, idSport, duration = null) => ({
   name: null,
   idSport,
   idLocation: null,
@@ -53,18 +53,21 @@ const input = (date, idSport) => ({
   startTime: null,
   endTime: null,
   timezone: null,
-  duration: null,
+  duration,
   distance: null,
   notes: null,
   exercises: [],
   recordings: [],
 });
 
-async function save(date, idSport = owner.strength, idUser = owner.id) {
+async function save(date, idSport = owner.strength, idUser = owner.id, duration) {
   const id = randomUUID();
-  await activities.saveNewActivity(idUser, id, input(date, idSport));
+  await activities.saveNewActivity(idUser, id, input(date, idSport, duration));
   return id;
 }
+
+/** The total duration of a day on which none was recorded. */
+const unknown = { sum: null, known: 0 };
 
 const listDates = async () =>
   (await queries.listActiveDays(owner.id)).map(({ date }) => date);
@@ -77,14 +80,74 @@ test("several activities on one date are one active day", async () => {
 
   const days = await queries.listActiveDays(owner.id);
   assert.deepEqual(days, [
-    { date: "2026-12-28", count: 1, sports: ["Stretching"] },
-    { date: "2026-12-29", count: 3, sports: ["Strength", "Stretching"] },
+    { date: "2026-12-28", count: 1, duration: unknown, sports: ["Stretching"] },
+    {
+      date: "2026-12-29",
+      count: 3,
+      duration: unknown,
+      sports: ["Strength", "Stretching"],
+    },
   ]);
   const { current, month } = getConsistency(
     days.map(({ date }) => date),
     "2026-12-29",
   );
   assert.deepEqual([current.days, month.active], [2, 2]);
+});
+
+test("the known durations of a day add up across sports", async () => {
+  const add = (date, idSport, duration) => save(date, idSport, owner.id, duration);
+  await add("2025-12-31", owner.strength, 1800);
+  await add("2026-01-01", owner.strength, 3600);
+  await add("2026-01-01", owner.stretching, 2700);
+  await add("2026-01-02", owner.strength, 1200);
+  await add("2026-01-02", owner.stretching, null);
+  await add("2026-01-03", owner.stretching, null);
+
+  const days = await queries.listActiveDays(owner.id);
+  assert.deepEqual(
+    days.map(({ date, count, duration }) => [date, count, duration]),
+    [
+      ["2025-12-31", 1, { sum: 1800, known: 1 }],
+      ["2026-01-01", 2, { sum: 6300, known: 2 }],
+      ["2026-01-02", 2, { sum: 1200, known: 1 }],
+      ["2026-01-03", 1, unknown],
+    ],
+  );
+  // A day is active whatever its duration.
+  const { current } = getConsistency(
+    days.map(({ date }) => date),
+    "2026-01-03",
+  );
+  assert.equal(current.days, 4);
+});
+
+test("the durations of recordings are not added", async () => {
+  const device = await catalog.saveEntry(owner.id, "devices", null, {
+    name: "Watch",
+    slug: "watch",
+  });
+  const recording = {
+    idDevice: device,
+    startTime: null,
+    endTime: null,
+    duration: 3000,
+    calories: 100,
+    averageHeartRate: null,
+  };
+  for (const [date, duration] of [
+    ["2026-12-28", 2700],
+    ["2026-12-29", null],
+  ]) {
+    await activities.saveNewActivity(owner.id, randomUUID(), {
+      ...input(date, owner.strength, duration),
+      recordings: [recording],
+    });
+  }
+  assert.deepEqual(
+    (await queries.listActiveDays(owner.id)).map(({ duration }) => duration),
+    [{ sum: 2700, known: 1 }, unknown],
+  );
 });
 
 test("adding, editing and deleting an activity changes the active days", async () => {
@@ -104,7 +167,7 @@ test("the activities of another user are never included", async () => {
   assert.deepEqual(await listDates(), []);
   await save("2026-12-28");
   assert.deepEqual(await queries.listActiveDays(owner.id), [
-    { date: "2026-12-28", count: 1, sports: ["Strength"] },
+    { date: "2026-12-28", count: 1, duration: unknown, sports: ["Strength"] },
   ]);
 });
 

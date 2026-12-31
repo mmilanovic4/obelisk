@@ -2,8 +2,9 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { LEVELS } from "@/features/fitness/overview/day-duration";
 import { HeatmapGrid } from "@/features/fitness/overview/heatmap-grid";
-import { HeatmapSquare, LEVELS } from "@/features/fitness/overview/heatmap-square";
+import { HeatmapSquare } from "@/features/fitness/overview/heatmap-square";
 import { overviewHref } from "@/features/fitness/overview/href";
 
 /** `year` is null at the end of the range. */
@@ -33,16 +34,18 @@ function LegendItem({ children, ...square }) {
   );
 }
 
-function Legend() {
+/** An unknown duration is only explained when the year has one. */
+function Legend({ hasUnknown }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3 pt-1 pb-3 text-xs text-muted-foreground tabular-nums">
-      <span id="heatmap-legend">Activities per day</span>
+      <span id="heatmap-legend">Hours per day</span>
       <ul aria-labelledby="heatmap-legend" className="flex flex-wrap gap-x-3 gap-y-1.5">
-        {[0, ...LEVELS].map((count) => (
-          <LegendItem key={count} count={count}>
-            {count === LEVELS.at(-1) ? `${count}+` : count}
+        {LEVELS.map(({ from, label }) => (
+          <LegendItem key={from} duration={from}>
+            {label}
           </LegendItem>
         ))}
+        {hasUnknown && <LegendItem duration={null}>Not recorded</LegendItem>}
         <LegendItem isFuture>Future</LegendItem>
       </ul>
     </div>
@@ -55,6 +58,7 @@ function Legend() {
  */
 export function ActivityHeatmap({ calendar, days, today, timezone, dateFormat }) {
   const { year, previous, next, months, weeks } = calendar;
+  const shown = days.filter(({ date }) => date.startsWith(`${year}-`));
   return (
     <section
       aria-labelledby="heatmap-year"
@@ -75,12 +79,16 @@ export function ActivityHeatmap({ calendar, days, today, timezone, dateFormat })
         year={year}
         months={months}
         weeks={weeks}
-        days={days.filter(({ date }) => date.startsWith(`${year}-`))}
+        days={shown}
         today={today}
         timezone={timezone}
         dateFormat={dateFormat}
       />
-      <Legend />
+      <Legend
+        hasUnknown={shown.some(
+          ({ date, duration }) => date <= today && duration.sum === null,
+        )}
+      />
     </section>
   );
 }
