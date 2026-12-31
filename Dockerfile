@@ -1,5 +1,5 @@
-# The digest makes builds repeatable. See "Docker image" in docs/README.md for
-# how to update it together with the version.
+# The digest makes builds repeatable. Update it together with the version, which
+# `docker buildx imagetools inspect node:26-alpine` shows.
 FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
