@@ -40,3 +40,6 @@ yarn-error.log*
 # database backups, whole or partial, and the keys that decrypt them
 *.dump*
 *.key
+
+# Claude Code
+/.claude/
