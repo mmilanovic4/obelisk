@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { activitiesHref } from "@/features/fitness/activities/href";
 import { useTimezone } from "@/features/fitness/activities/use-timezone";
+import { describeActivities } from "@/features/fitness/overview/day-duration";
 import { HeatmapSquare } from "@/features/fitness/overview/heatmap-square";
 import { formatDate, formatShortMonth, formatWeekday } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
@@ -20,16 +21,11 @@ const SCROLL_MARGIN = 48;
 
 /** The lines of text that describe a day. */
 function describeDay({ date, day, isToday, isFuture, dateFormat }) {
-  const count = day?.count ?? 0;
   return [
     [`${formatWeekday(date)} ${formatDate(date, dateFormat)}`, isToday && "today"]
       .filter(Boolean)
       .join(", "),
-    isFuture
-      ? "Future date"
-      : count
-        ? `${count} ${count === 1 ? "activity" : "activities"}`
-        : "No activities",
+    isFuture ? "Future date" : day ? describeActivities(day) : "No activities",
     !isFuture && day?.sports.join(", "),
   ].filter(Boolean);
 }
@@ -53,7 +49,7 @@ function HeatmapDay({ date, day, today, dateFormat, isTabStop, isOpen, onOpenCha
   };
   const square = (
     <HeatmapSquare
-      count={day?.count ?? 0}
+      duration={day ? day.duration.sum : 0}
       isFuture={isFuture}
       className="size-5 md:size-3.5"
     />
@@ -135,7 +131,7 @@ export function HeatmapGrid({ year, months, weeks, days, today, timezone, dateFo
     <div ref={scroller} className="scroll-pl-12 overflow-x-auto pr-3 pb-2">
       <table
         role="grid"
-        aria-label={`Activities in ${year}`}
+        aria-label={`Activity duration in ${year}`}
         aria-readonly="true"
         onKeyDown={moveFocus}
         className="border-separate border-spacing-0"
