@@ -13,9 +13,9 @@ page. Entering it by hand works as well. Sign-in uses passkeys only.
 
 ## Modules
 
-- **Fitness:** activities, streaks, totals, exercise history and personal records.
-- **Finances:** income, expenses and refunds by category and merchant, with monthly
-  overviews. Every currency is kept separate.
+- **Fitness** - activities, streaks, totals, exercise history and personal records
+- **Finances** - income, expenses and refunds by category and merchant, with monthly
+  overviews
 
 ## Stack
 
