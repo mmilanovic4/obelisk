@@ -25,11 +25,5 @@ export const INITIAL_CATEGORIES = [
     slug: "salary-contracting",
     color: "#22C55E",
   },
-  {
-    type: "INCOME",
-    name: "Freelance & Side Projects",
-    slug: "freelance-side-projects",
-    color: "#84CC16",
-  },
   { type: "INCOME", name: "Other Income", slug: "other-income", color: "#64748B" },
 ];

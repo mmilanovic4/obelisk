@@ -9,6 +9,7 @@ import { createTestDatabase } from "@/lib/test-database";
 const MIGRATIONS = [
   "prisma/migrations/20270101170000_finances/migration.sql",
   "prisma/migrations/20270101180000_remove_food_delivery/migration.sql",
+  "prisma/migrations/20270101190000_remove_freelance_side_projects/migration.sql",
 ];
 
 let drop = async () => {};
