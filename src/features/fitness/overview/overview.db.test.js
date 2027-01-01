@@ -150,6 +150,33 @@ test("the durations of recordings are not added", async () => {
   );
 });
 
+test("the totals of sports are of one year, up to today", async () => {
+  const add = (date, idSport, duration) => save(date, idSport, owner.id, duration);
+  await add("2025-12-31", owner.strength, 600);
+  await add("2026-01-01", owner.strength, 3600);
+  await add("2026-12-29", owner.strength, null);
+  await add("2026-12-30", owner.strength, 900);
+  await add("2026-12-31", owner.stretching, 300);
+  const other = await addUser();
+  await save("2026-06-01", other.strength, other.id, 1200);
+
+  const list = async (year, today) =>
+    (await queries.listSportTotals(owner.id, year, today)).map(
+      ({ name, count, duration }) => [name, count, duration],
+    );
+  assert.deepEqual(await list(2026, "2026-12-30"), [
+    ["Strength", 3, { sum: 4500, known: 2 }],
+  ]);
+  assert.deepEqual(await list(2026, "2027-01-01"), [
+    ["Strength", 3, { sum: 4500, known: 2 }],
+    ["Stretching", 1, { sum: 300, known: 1 }],
+  ]);
+  assert.deepEqual(await list(2025, "2027-01-01"), [
+    ["Strength", 1, { sum: 600, known: 1 }],
+  ]);
+  assert.deepEqual(await list(2027, "2027-01-01"), []);
+});
+
 test("adding, editing and deleting an activity changes the active days", async () => {
   assert.deepEqual(await listDates(), []);
   const id = await save("2026-12-28");

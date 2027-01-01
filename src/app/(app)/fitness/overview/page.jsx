@@ -6,7 +6,12 @@ import { getToday, readTimezone } from "@/features/fitness/activities/period";
 import { ActivityHeatmap } from "@/features/fitness/overview/activity-heatmap";
 import { getConsistency, resolveYear } from "@/features/fitness/overview/consistency";
 import { ConsistencyStats } from "@/features/fitness/overview/consistency-stats";
-import { listActiveDays, overviewSchema } from "@/features/fitness/overview/queries";
+import {
+  listActiveDays,
+  listSportTotals,
+  overviewSchema,
+} from "@/features/fitness/overview/queries";
+import { SportHoursCard } from "@/features/fitness/overview/sport-hours-card";
 import { getPreferences } from "@/features/preferences/queries";
 import { requireUser } from "@/lib/session";
 
@@ -22,6 +27,8 @@ export default async function OverviewPage({ searchParams }) {
   ]);
   const today = getToday(timezone);
   const dates = days.map((day) => day.date);
+  const calendar = resolveYear(year, dates, today);
+  const sports = await listSportTotals(user.id, calendar.year, today);
 
   return (
     <>
@@ -41,12 +48,13 @@ export default async function OverviewPage({ searchParams }) {
           dateFormat={dateFormat}
         />
         <ActivityHeatmap
-          calendar={resolveYear(year, dates, today)}
+          calendar={calendar}
           days={days}
           today={today}
           timezone={timezone}
           dateFormat={dateFormat}
         />
+        <SportHoursCard year={calendar.year} sports={sports} />
       </section>
     </>
   );

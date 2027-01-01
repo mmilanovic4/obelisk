@@ -34,3 +34,31 @@ export async function listActiveDays(idUser) {
     sports: [...new Set(items.map((item) => item.sport.name))],
   }));
 }
+
+/**
+ * The sports with an activity in this year, with their number of activities and the total
+ * duration from `sumKnown`. Activities after `today` do not count.
+ */
+export async function listSportTotals(idUser, year, today) {
+  const end = `${year}-12-31`;
+  const date = {
+    gte: new Date(`${year}-01-01`),
+    lte: new Date(today < end ? today : end),
+  };
+  const rows = await db.sport.findMany({
+    where: { idUser, activities: { some: { date } } },
+    orderBy: { name: "asc" },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      color: true,
+      activities: { where: { date }, select: { duration: true } },
+    },
+  });
+  return rows.map(({ activities, ...sport }) => ({
+    ...sport,
+    count: activities.length,
+    duration: sumKnown(activities.map((activity) => activity.duration)),
+  }));
+}

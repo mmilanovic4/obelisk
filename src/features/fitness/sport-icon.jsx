@@ -49,6 +49,22 @@ export function SportDot({ sport }) {
   );
 }
 
+/** `length` is between 0 and 1. Decorative: always tell the value as well. */
+export function SportBar({ sport, length }) {
+  return (
+    <div
+      aria-hidden="true"
+      // Forced colors would paint both parts the same.
+      className="h-2 overflow-hidden rounded-full bg-secondary forced-color-adjust-none"
+    >
+      <div
+        className={cn("h-full rounded-full", COLOR)}
+        style={{ ...colorStyle(sport), width: `${length * 100}%` }}
+      />
+    </div>
+  );
+}
+
 /** One line of text on a light tint of the sport's color, cut off where it ends. */
 export function SportLabel({ sport, children }) {
   const Icon = ICONS[sport.slug] ?? ActivityIcon;
