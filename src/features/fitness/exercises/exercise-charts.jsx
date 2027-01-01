@@ -46,7 +46,6 @@ export function ExerciseCharts({ sessions, preferences }) {
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <ProgressChart
-        type="bar"
         title="Training volume per activity"
         unit={unit}
         className="lg:col-span-2"
@@ -62,7 +61,6 @@ export function ExerciseCharts({ sessions, preferences }) {
         })}
       />
       <ProgressChart
-        type="line"
         title="Heaviest weight per activity"
         unit={unit}
         points={toPoints((sets) => {
@@ -77,7 +75,6 @@ export function ExerciseCharts({ sessions, preferences }) {
         })}
       />
       <ProgressChart
-        type="line"
         title={ESTIMATE_LABEL}
         info={<EstimateInfo />}
         unit={unit}

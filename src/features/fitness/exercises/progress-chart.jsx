@@ -2,8 +2,6 @@
 
 import { useId } from "react";
 import {
-  Bar,
-  BarChart,
   CartesianGrid,
   Line,
   LineChart,
@@ -53,15 +51,7 @@ function describeSparse(known, requirement) {
  * One value for each activity, in the given order and at equal distances. A `value` of
  * null leaves its place empty, and the line has a gap there.
  */
-export function ProgressChart({
-  type,
-  title,
-  info,
-  unit,
-  points,
-  requirement,
-  className,
-}) {
+export function ProgressChart({ title, info, unit, points, requirement, className }) {
   const idTitle = useId();
   const known = points.filter((point) => point.value !== null);
   const missing = points.length - known.length;
@@ -96,7 +86,6 @@ export function ProgressChart({
     );
   };
 
-  const Chart = type === "bar" ? BarChart : LineChart;
   return (
     <figure
       aria-labelledby={idTitle}
@@ -123,7 +112,7 @@ export function ProgressChart({
         <>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
-              <Chart
+              <LineChart
                 data={data}
                 margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
                 aria-labelledby={idTitle}
@@ -142,7 +131,7 @@ export function ProgressChart({
                   width="auto"
                   niceTicks="snap125"
                   tickCount={6}
-                  domain={type === "bar" ? [0, "auto"] : ["auto", "auto"]}
+                  domain={["auto", "auto"]}
                   tickFormatter={(value) =>
                     (maximum < 10_000 ? number : compact).format(value)
                   }
@@ -152,36 +141,22 @@ export function ProgressChart({
                 />
                 <Tooltip
                   content={<ChartTooltip />}
-                  cursor={
-                    type === "bar"
-                      ? { fill: "var(--muted)", stroke: "none" }
-                      : { stroke: "var(--input)" }
-                  }
+                  cursor={{ stroke: "var(--input)" }}
                   isAnimationActive={false}
                 />
-                {type === "bar" ? (
-                  <Bar
-                    dataKey="value"
-                    fill="var(--chart-1)"
-                    maxBarSize={24}
-                    radius={[4, 4, 0, 0]}
-                    isAnimationActive={false}
-                  />
-                ) : (
-                  <Line
-                    dataKey="value"
-                    type="linear"
-                    stroke="var(--chart-1)"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    connectNulls={false}
-                    dot={renderDot}
-                    activeDot={{ r: 5, fill: "var(--chart-1)", stroke: "var(--card)" }}
-                    isAnimationActive={false}
-                  />
-                )}
-              </Chart>
+                <Line
+                  dataKey="value"
+                  type="linear"
+                  stroke="var(--chart-1)"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  connectNulls={false}
+                  dot={renderDot}
+                  activeDot={{ r: 5, fill: "var(--chart-1)", stroke: "var(--card)" }}
+                  isAnimationActive={false}
+                />
+              </LineChart>
             </ResponsiveContainer>
           </div>
           {/* The same values for screen readers. */}
