@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { checkSportFields, resolveTimes } from "@/features/fitness/activities/resolve";
 
-import { claimSubmission } from "@/features/fitness/activities/submission";
+import { claimSubmission } from "@/lib/submission";
 
 import { db, TRANSACTION_OPTIONS } from "@/lib/db";
 import { UserError } from "@/lib/errors";
@@ -160,7 +160,7 @@ export async function createActivities(tx, idUser, items) {
  */
 export async function saveNewActivity(idUser, id, input) {
   await db.$transaction(async (tx) => {
-    if (await claimSubmission(tx, idUser, id, input)) {
+    if (await claimSubmission(tx, idUser, id, input, "activities")) {
       await createActivities(tx, idUser, [{ id, input, path: "" }]);
     } else if (!(await tx.activity.count({ where: { id, idUser } }))) {
       throw new UserError(

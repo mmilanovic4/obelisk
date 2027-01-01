@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
 
-import { resolvePeriod } from "@/features/fitness/activities/period";
+import { resolvePeriod } from "@/lib/period";
 import { createTestDatabase } from "@/lib/test-database";
 
 let drop = async () => {};

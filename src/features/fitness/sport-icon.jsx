@@ -5,7 +5,7 @@ import {
   PersonStandingIcon,
 } from "lucide-react";
 
-import { badgeColor } from "@/features/fitness/sport-color";
+import { badgeColor } from "@/lib/badge-color";
 import { cn } from "@/lib/utils";
 
 /** By slug. Every other sport gets the generic icon, even one called "constructor". */

@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  getLatestDate,
   getToday,
   readTimezone,
   resolveMonth,
   resolvePeriod,
-} from "@/features/fitness/activities/period";
+} from "@/lib/period";
 
 const resolve = (period, timezone, now) => {
   const { from, to } = resolvePeriod(period, timezone, Temporal.Instant.from(now));
@@ -57,6 +58,30 @@ test("an unusable timezone cookie means UTC", () => {
   assert.equal(readTimezone("Europe/Belgrade"), "Europe/Belgrade");
   for (const value of [undefined, "", "Etc/Unknown", "Nowhere/City", "x".repeat(5000)]) {
     assert.equal(readTimezone(value), "UTC");
+  }
+});
+
+test("the latest date is the user's own, to the minute", () => {
+  const latest = (value, now) => getLatestDate(value, Temporal.Instant.from(now));
+  // Midnight in Belgrade is at 23:00 UTC in winter and at 22:00 UTC in summer.
+  assert.equal(latest("Europe/Belgrade", "2026-12-31T22:59:59Z"), "2026-12-31");
+  assert.equal(latest("Europe/Belgrade", "2026-12-31T23:00:00Z"), "2027-01-01");
+  assert.equal(latest("Europe/Belgrade", "2026-07-01T21:59:59Z"), "2026-07-01");
+  assert.equal(latest("Europe/Belgrade", "2026-07-01T22:00:00Z"), "2026-07-02");
+  // Behind UTC, its date is not enough.
+  assert.equal(latest("America/New_York", "2027-01-01T04:59:59Z"), "2026-12-31");
+  assert.equal(latest("America/New_York", "2027-01-01T05:00:00Z"), "2027-01-01");
+});
+
+test("without a usable timezone, today is never refused anywhere", () => {
+  const now = "2026-12-31T10:00:00Z";
+  const latest = (value, time) => getLatestDate(value, Temporal.Instant.from(time));
+  for (const value of [undefined, "", "Nowhere/City"]) {
+    assert.equal(latest(value, now), "2027-01-01");
+    assert.equal(latest(value, "2026-12-31T09:59:59Z"), "2026-12-31");
+    for (const timezone of ["Pacific/Kiritimati", "Europe/Belgrade", "Etc/GMT+12"]) {
+      assert.ok(latest(timezone, now) <= latest(value, now));
+    }
   }
 });
 

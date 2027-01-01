@@ -43,3 +43,6 @@ yarn-error.log*
 
 # Claude Code
 /.claude/
+
+# Private reviews and operational notes
+/reports/

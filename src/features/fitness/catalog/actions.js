@@ -6,7 +6,7 @@ import { z } from "zod";
 import { CATALOG_TYPES } from "@/features/fitness/catalog/config";
 import { deleteEntry, saveEntry } from "@/features/fitness/catalog/service";
 import { parseInput, runAction } from "@/lib/action";
-import { slugSchema, storableText } from "@/lib/validation";
+import { colorSchema, slugSchema, storableText } from "@/lib/validation";
 
 const typeSchema = z.enum(CATALOG_TYPES);
 
@@ -21,11 +21,7 @@ const optionalText = storableText()
   .transform((value) => value || null);
 
 // Without one, a new entry gets the default of the database.
-const color = z
-  .string()
-  .regex(/^#[0-9a-f]{6}$/i, "Choose a color.")
-  .toUpperCase()
-  .optional();
+const color = colorSchema.optional();
 
 const schemas = {
   sports: z.strictObject({

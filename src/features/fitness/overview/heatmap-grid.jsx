@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { activitiesHref } from "@/features/fitness/activities/href";
-import { useTimezone } from "@/features/fitness/activities/use-timezone";
+import { useTimezone } from "@/hooks/use-timezone";
 import { describeActivities } from "@/features/fitness/overview/day-duration";
 import { HeatmapSquare } from "@/features/fitness/overview/heatmap-square";
 import { formatDate, formatShortMonth, formatWeekday } from "@/lib/datetime";

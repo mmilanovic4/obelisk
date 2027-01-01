@@ -9,8 +9,9 @@ import { UserError } from "@/lib/errors";
  * saves it. Returns false when exactly the same content was already saved under
  * this id, for example because the first response got lost, and refuses other
  * content. A concurrent duplicate waits here until the first one has finished.
+ * `items` names what the user has to check then, such as "activities".
  */
-export async function claimSubmission(tx, idUser, id, content) {
+export async function claimSubmission(tx, idUser, id, content, items) {
   const contentHash = createHash("sha256").update(JSON.stringify(content)).digest("hex");
   const { count } = await tx.submission.createMany({
     data: { id, idUser, contentHash },
@@ -23,7 +24,7 @@ export async function claimSubmission(tx, idUser, id, content) {
   });
   if (earlier.contentHash !== contentHash) {
     throw new UserError(
-      "This was already saved, with different content. Your latest changes were not saved. Check the list of activities first.",
+      `This was already saved, with different content. Your latest changes were not saved. Check the list of ${items} first.`,
     );
   }
   return false;

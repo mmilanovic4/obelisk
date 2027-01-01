@@ -2,18 +2,15 @@ import "server-only";
 
 import { z } from "zod";
 
-import {
-  escapeLike,
-  PAGE_SIZE,
-  toIsoDate,
-  urlSchema,
-} from "@/features/fitness/activities/queries";
+import { PAGE_SIZE, urlSchema } from "@/features/fitness/activities/queries";
 import {
   findHeaviestSet,
   getRecords,
   getSetTotals,
 } from "@/features/fitness/exercises/metrics";
+import { toIsoDate } from "@/lib/datetime";
 import { db } from "@/lib/db";
+import { escapeLike } from "@/lib/search";
 
 export const exerciseListSchema = urlSchema.pick({ q: true, page: true });
 export const exerciseHistorySchema = urlSchema.pick({ period: true, page: true });

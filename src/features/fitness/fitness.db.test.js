@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { after, before, beforeEach, test } from "node:test";
 
-import { DEFAULT_COLOR } from "@/features/fitness/colors";
+import { DEFAULT_COLOR } from "@/lib/color-presets";
 import { findDuplicates } from "@/features/fitness/import/duplicates";
 import { INITIAL_LABELS } from "@/features/fitness/labels";
 import { createTestDatabase } from "@/lib/test-database";

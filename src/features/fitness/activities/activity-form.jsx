@@ -33,7 +33,7 @@ import { saveCatalogEntry } from "@/features/fitness/catalog/actions";
 import { CatalogCombobox } from "@/features/fitness/catalog/catalog-combobox";
 import { CATALOG } from "@/features/fitness/catalog/config";
 import { LabelsCombobox } from "@/features/fitness/catalog/labels-combobox";
-import { DEFAULT_COLOR } from "@/features/fitness/colors";
+import { DEFAULT_COLOR } from "@/lib/color-presets";
 
 import { callAction } from "@/lib/call-action";
 import { formatDuration, parseTime } from "@/lib/datetime";

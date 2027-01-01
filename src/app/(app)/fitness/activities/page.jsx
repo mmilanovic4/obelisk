@@ -12,13 +12,13 @@ import { ActivityCalendar } from "@/features/fitness/activities/activity-calenda
 import { ActivityFiltersForm } from "@/features/fitness/activities/activity-filters";
 import { ActivityStats } from "@/features/fitness/activities/activity-stats";
 import { ActivityTable } from "@/features/fitness/activities/activity-table";
-import { TIMEZONE_COOKIE } from "@/features/fitness/activities/config";
+import { TIMEZONE_COOKIE } from "@/lib/period-config";
 import { activitiesHref } from "@/features/fitness/activities/href";
 import {
   readTimezone,
   resolveMonth,
   resolvePeriod,
-} from "@/features/fitness/activities/period";
+} from "@/lib/period";
 import {
   activityFiltersSchema,
   listActivities,

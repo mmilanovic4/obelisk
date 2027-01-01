@@ -15,6 +15,9 @@ export const TIME_FORMATS = {
   H12: "6:30 PM",
 };
 
+/** The date of a `Date` that the database returned for a date without a time. */
+export const toIsoDate = (date) => date.toISOString().slice(0, 10);
+
 const pad = (value) => String(value).padStart(2, "0");
 
 const DATE_SEPARATOR = /[./-]/;

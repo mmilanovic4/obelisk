@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
 
+import { INITIAL_CATEGORIES } from "@/features/finances/categories/initial";
 import { INITIAL_LABELS } from "@/features/fitness/labels";
 import { INITIAL_SPORTS } from "@/features/fitness/sports";
 import { createTestDatabase } from "@/lib/test-database";
@@ -23,6 +24,7 @@ after(() => drop());
 beforeEach(async () => {
   await db.sport.deleteMany();
   await db.label.deleteMany();
+  await db.financeCategory.deleteMany();
   await db.user.deleteMany();
   await account.createInitialUser({ name: "Test", email: "test@example.com" });
   ({ id: idUser } = await db.user.findFirstOrThrow());
@@ -58,6 +60,7 @@ function assertOneWinner(results, reason) {
 test("creates only one account, even concurrently", async () => {
   await db.sport.deleteMany();
   await db.label.deleteMany();
+  await db.financeCategory.deleteMany();
   await db.user.deleteMany();
   const create = () => account.createInitialUser({ name: "A", email: "a@example.com" });
   assertOneWinner(
@@ -67,7 +70,7 @@ test("creates only one account, even concurrently", async () => {
   assert.equal(await db.user.count(), 1);
 });
 
-test("a new account starts with its sports and labels", async () => {
+test("a new account starts with its sports, labels and categories", async () => {
   const orderBy = { slug: "asc" };
   const bySlug = (a, b) => (a.slug < b.slug ? -1 : 1);
   const labels = await db.label.findMany({ where: { idUser }, orderBy });
@@ -76,6 +79,11 @@ test("a new account starts with its sports and labels", async () => {
     INITIAL_LABELS.toSorted(bySlug),
   );
   assert.equal(await db.sport.count({ where: { idUser } }), INITIAL_SPORTS.length);
+  const categories = await db.financeCategory.findMany({ where: { idUser }, orderBy });
+  assert.deepEqual(
+    categories.map(({ type, name, slug, color }) => ({ type, name, slug, color })),
+    INITIAL_CATEGORIES.toSorted(bySlug),
+  );
 });
 
 test("concurrent removals never remove the last passkey", async () => {

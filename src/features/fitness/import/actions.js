@@ -4,13 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { CATALOG_TYPES } from "@/features/fitness/catalog/config";
-import {
-  IMPORT_TOO_LARGE,
-  isImportTooLarge,
-  MAX_IMPORT_REFERENCES,
-} from "@/features/fitness/import/config";
+import { MAX_IMPORT_REFERENCES } from "@/features/fitness/import/config";
 import { describeImport, saveImport } from "@/features/fitness/import/service";
 import { parseInput, runAction } from "@/lib/action";
+import { IMPORT_TOO_LARGE, isImportTooLarge } from "@/lib/import-limits";
 import { slugSchema, storableText } from "@/lib/validation";
 
 const textSchema = z.string().refine((text) => !isImportTooLarge(text), IMPORT_TOO_LARGE);

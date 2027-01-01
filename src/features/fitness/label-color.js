@@ -1,4 +1,4 @@
-import { shadeFor, SURFACES } from "@/features/fitness/sport-color";
+import { shadeFor, SURFACES } from "@/lib/badge-color";
 import { mix } from "@/lib/color";
 
 /** How much of the label's color its badge shows, as in label-badge.jsx. */

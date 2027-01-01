@@ -11,7 +11,7 @@ import {
 } from "@/features/fitness/activities/resolve";
 
 import { createActivities } from "@/features/fitness/activities/service";
-import { claimSubmission } from "@/features/fitness/activities/submission";
+import { claimSubmission } from "@/lib/submission";
 import { CATALOG_TYPES } from "@/features/fitness/catalog/config";
 import { getCatalogOptions } from "@/features/fitness/catalog/queries";
 import { getDelegate } from "@/features/fitness/catalog/service";
@@ -166,7 +166,8 @@ export async function saveImport(idUser, { idImport, text, resolutions }) {
 
   try {
     const isNew = await db.$transaction(async (tx) => {
-      if (!(await claimSubmission(tx, idUser, idImport, { text, resolutions }))) {
+      const content = { text, resolutions };
+      if (!(await claimSubmission(tx, idUser, idImport, content, "activities"))) {
         return false;
       }
       const resolve = (type) =>

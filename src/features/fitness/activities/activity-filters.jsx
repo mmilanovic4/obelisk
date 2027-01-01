@@ -11,9 +11,10 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 
-import { MAX_SEARCH_LENGTH, PERIODS } from "@/features/fitness/activities/config";
 import { activitiesHref } from "@/features/fitness/activities/href";
-import { sendTimezone, useTimezone } from "@/features/fitness/activities/use-timezone";
+import { sendTimezone, useTimezone } from "@/hooks/use-timezone";
+import { PERIODS } from "@/lib/period-config";
+import { MAX_SEARCH_LENGTH } from "@/lib/search";
 import { cn } from "@/lib/utils";
 
 const CUSTOM = "custom";

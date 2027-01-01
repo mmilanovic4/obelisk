@@ -1,13 +1,5 @@
 import { sumKnown } from "@/features/fitness/activities/totals";
 
-/** 0.624 becomes "62%". Only a whole is 100%, and only nothing is 0%. */
-export function formatShare(share) {
-  const percent = Math.round(share * 100);
-  if (percent === 0 && share > 0) return "<1%";
-  if (percent === 100 && share < 1) return ">99%";
-  return `${percent}%`;
-}
-
 /**
  * `sports` each have a `count` of activities and a `duration` from `sumKnown`. The one
  * with the most time comes first, and those without any duration come last. `share` is

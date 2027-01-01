@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import {
-  isImportTooLarge,
-  MAX_IMPORT_REFERENCES,
-} from "@/features/fitness/import/config";
+import { MAX_IMPORT_REFERENCES } from "@/features/fitness/import/config";
 import { findDuplicates, mayBeDuplicate } from "@/features/fitness/import/duplicates";
 import { collectReferences, parseImport } from "@/features/fitness/import/parse";
+import { isImportTooLarge } from "@/lib/import-limits";
 
 const example = {
   activities: [

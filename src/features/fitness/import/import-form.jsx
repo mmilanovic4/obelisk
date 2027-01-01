@@ -7,22 +7,22 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { FormField, FormFooter } from "@/components/form";
+import { ImportFailure } from "@/components/import-failure";
 import { PendingButton } from "@/components/pending-button";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { CATALOG, CATALOG_TYPES } from "@/features/fitness/catalog/config";
-import { DEFAULT_COLOR } from "@/features/fitness/colors";
+import { DEFAULT_COLOR } from "@/lib/color-presets";
 import { confirmImport, previewImport } from "@/features/fitness/import/actions";
-import { IMPORT_TOO_LARGE, isImportTooLarge } from "@/features/fitness/import/config";
 import { findDuplicates } from "@/features/fitness/import/duplicates";
 
 import { LabelList } from "@/features/fitness/label-badge";
 import { callAction } from "@/lib/call-action";
 import { formatDate, formatDuration, formatTime } from "@/lib/datetime";
+import { IMPORT_TOO_LARGE, isImportTooLarge } from "@/lib/import-limits";
 import { titleFromSlug } from "@/lib/slug";
 import { formatMeasurement } from "@/lib/units";
 
@@ -157,33 +157,11 @@ export function ImportForm({ preferences }) {
       )}
 
       {review?.failure && (
-        <Alert variant="destructive">
-          <TriangleAlertIcon />
-          <AlertTitle>{review.failure.message}</AlertTitle>
-          {review.preview && review.mustRetry && (
-            <AlertDescription>
-              It is not known whether the import was saved. Retry this confirmation to
-              find out: it cannot be saved twice. Validating again starts a separate
-              import, which can add the same activities a second time.
-            </AlertDescription>
-          )}
-          {review.failure.issues.length > 0 && (
-            <AlertDescription>
-              <ul className="flex flex-col gap-2">
-                {review.failure.issues.map((issue, index) => (
-                  <li key={index}>
-                    {issue.path && (
-                      <span className="block font-mono text-xs text-foreground">
-                        {issue.path}
-                      </span>
-                    )}
-                    {issue.message}
-                  </li>
-                ))}
-              </ul>
-            </AlertDescription>
-          )}
-        </Alert>
+        <ImportFailure
+          failure={review.failure}
+          mustRetry={!!review.preview && review.mustRetry}
+          items="activities"
+        />
       )}
 
       {review?.preview && (

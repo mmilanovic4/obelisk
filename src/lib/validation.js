@@ -19,6 +19,23 @@ export const storableText = () =>
       "Contains characters that cannot be saved. Remove or retype them.",
     );
 
+/** A field that can be left out. */
+export const optional = (schema) => schema.nullable().default(null);
+
+/** Text that can be left out. Nothing but spaces is the same as no text. */
+export const optionalText = (max) =>
+  optional(
+    storableText()
+      .trim()
+      .max(max)
+      .transform((value) => value || null),
+  );
+
+export const colorSchema = z
+  .string()
+  .regex(/^#[0-9a-f]{6}$/i, "Choose a color.")
+  .toUpperCase();
+
 export const slugSchema = z
   .string()
   .max(100)
