@@ -10,6 +10,7 @@ import { getCategoryOptions } from "@/features/finances/categories/queries";
 import { KINDS } from "@/features/finances/config";
 import { CurrencySummary } from "@/features/finances/currency-summary";
 import { transactionsHref } from "@/features/finances/href";
+import { getMerchantOptions } from "@/features/finances/merchants/queries";
 import {
   getCurrencyOptions,
   listTransactions,
@@ -29,9 +30,10 @@ export default async function TransactionsPage({ searchParams }) {
   const filters = transactionFiltersSchema.parse(await searchParams);
   const timezone = await getTimezone();
   const range = filters.period && resolvePeriod(filters.period, timezone);
-  const [{ dateFormat }, categories, currencies, result] = await Promise.all([
+  const [{ dateFormat }, categories, merchants, currencies, result] = await Promise.all([
     getPreferences(user.id),
     getCategoryOptions(user.id),
+    getMerchantOptions(user.id),
     getCurrencyOptions(user.id),
     listTransactions(user.id, { ...filters, ...range }),
   ]);
@@ -69,6 +71,7 @@ export default async function TransactionsPage({ searchParams }) {
             isFiltered={isFiltered}
             timezone={timezone}
             categories={categories}
+            merchants={merchants}
             currencies={currencies}
             dateFormat={dateFormat}
           />
@@ -78,7 +81,7 @@ export default async function TransactionsPage({ searchParams }) {
             <CurrencySummary
               totals={totals}
               types={type && [type]}
-              hideNet={!!(type || filters.q)}
+              hideNet={!!(type || filters.merchant || filters.q)}
             />
             <TransactionTable transactions={transactions} dateFormat={dateFormat} />
           </>

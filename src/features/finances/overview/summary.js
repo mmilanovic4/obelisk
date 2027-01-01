@@ -1,4 +1,3 @@
-import { merchantKey } from "@/features/finances/merchant";
 import {
   absolute,
   addAmounts,
@@ -60,15 +59,14 @@ export function rankChanges(current, previous) {
 }
 
 /**
- * The merchants with the most purchases, at least `FREQUENT_COUNT`. `expenses` are the latest first and
- * have no refunds, because a refund is not another purchase.
+ * The merchants with the most purchases, at least `FREQUENT_COUNT`. `expenses` have no
+ * refunds, because a refund is not another purchase.
  */
 export function rankMerchants(expenses) {
-  const groups = Map.groupBy(expenses, ({ merchant }) => merchantKey(merchant));
-  groups.delete(null);
+  const groups = Map.groupBy(expenses, ({ merchant }) => merchant.id);
   return [...groups.values()]
     .map((items) => ({
-      name: items[0].merchant, // As it was written the last time.
+      ...items[0].merchant,
       count: items.length,
       amount: addAmounts(...items.map(({ amount }) => amount)),
     }))

@@ -30,6 +30,7 @@ export const transactionFiltersSchema = z
     q: searchParam,
     kind: z.enum(Object.keys(KINDS)).optional().catch(undefined),
     category: textParam,
+    merchant: z.uuid().optional().catch(undefined),
     currency: currencyParam,
     period: periodParam,
     from: dateParam,
@@ -42,13 +43,14 @@ export const transactionFiltersSchema = z
     ...(!filters.period && { from, to }),
   }));
 
-function toWhere(idUser, { q, kind, category, currency, from, to }) {
+function toWhere(idUser, { q, kind, category, merchant, currency, from, to }) {
   const contains = { contains: q && escapeLike(q), mode: "insensitive" };
   const { type, isRefund } = KINDS[kind] ?? {};
   return {
     idUser,
     ...(kind && { type, isRefund }),
     ...(category && { category: { slug: category } }),
+    ...(merchant && { idMerchant: merchant }),
     ...(currency && { currency }),
     ...((from || to) && {
       date: {
@@ -56,7 +58,7 @@ function toWhere(idUser, { q, kind, category, currency, from, to }) {
         ...(to && { lte: new Date(to) }),
       },
     }),
-    ...(q && { OR: [{ merchant: contains }, { description: contains }] }),
+    ...(q && { OR: [{ merchant: { name: contains } }, { description: contains }] }),
   };
 }
 
@@ -67,14 +69,18 @@ const fields = {
   date: true,
   amount: true,
   currency: true,
-  merchant: true,
+  merchant: { select: { id: true, name: true } },
   description: true,
   category: { select: { id: true, name: true, slug: true, color: true } },
 };
 
-/** A plain object that can be passed to client components, with an exact amount. */
-export const toTransaction = (row) => ({
+/**
+ * A plain object that can be passed to client components, with an exact amount and the
+ * name of the merchant.
+ */
+export const toTransaction = ({ merchant, ...row }) => ({
   ...row,
+  merchant: merchant?.name ?? null,
   date: toIsoDate(row.date),
   amount: row.amount.toFixed(2),
 });
@@ -122,7 +128,7 @@ export async function getTransaction(idUser, id) {
     where: { id, idUser },
     select: { ...fields, revision: true },
   });
-  return row && toTransaction(row);
+  return row && { ...toTransaction(row), idMerchant: row.merchant?.id ?? null };
 }
 
 /** The supported currencies and any others that a transaction has. */

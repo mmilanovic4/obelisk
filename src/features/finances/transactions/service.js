@@ -4,10 +4,10 @@ import { db, TRANSACTION_OPTIONS } from "@/lib/db";
 import { isReferenceViolation, UserError } from "@/lib/errors";
 import { claimSubmission } from "@/lib/submission";
 
-const categoryChanged = () => {
-  const message = "This category was changed or deleted meanwhile. Choose one again.";
-  return new UserError(message, [{ path: "idCategory", message }]);
-};
+const referenceChanged = () =>
+  new UserError(
+    "This category or merchant was changed or deleted meanwhile. Reload the page and choose again.",
+  );
 
 /**
  * Checks what zod cannot and builds the rows. `today` is the user's date, because nothing
@@ -20,6 +20,12 @@ async function prepare(tx, idUser, items, today) {
     select: { id: true, type: true },
   });
   const types = new Map(owned.map(({ id, type }) => [id, type]));
+  const idMerchants = new Set(items.map(({ input }) => input.idMerchant).filter(Boolean));
+  const merchants = await tx.financeMerchant.findMany({
+    where: { idUser, id: { in: [...idMerchants] } },
+    select: { id: true },
+  });
+  const ownMerchants = new Set(merchants.map(({ id }) => id));
   const issues = [];
   const rows = items.map(({ input, path }) => {
     if (input.date > today) {
@@ -32,6 +38,9 @@ async function prepare(tx, idUser, items, today) {
           ? "Choose a category of the same type."
           : "Choose a category.",
       });
+    }
+    if (input.idMerchant && !ownMerchants.has(input.idMerchant)) {
+      issues.push({ path: `${path}idMerchant`, message: "Choose a merchant again." });
     }
     return { ...input, date: new Date(input.date) };
   });
@@ -64,7 +73,7 @@ export async function saveNewTransaction(idUser, id, input, today) {
       }
     }, TRANSACTION_OPTIONS);
   } catch (error) {
-    throw isReferenceViolation(error) ? categoryChanged() : error;
+    throw isReferenceViolation(error) ? referenceChanged() : error;
   }
 }
 
@@ -89,7 +98,7 @@ export async function updateTransaction(idUser, id, revision, input, today) {
       );
     }, TRANSACTION_OPTIONS);
   } catch (error) {
-    throw isReferenceViolation(error) ? categoryChanged() : error;
+    throw isReferenceViolation(error) ? referenceChanged() : error;
   }
 }
 

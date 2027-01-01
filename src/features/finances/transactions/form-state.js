@@ -14,7 +14,7 @@ export const toFormState = (transaction) => ({
   // Never suggested, because a wrong currency looks like a right amount.
   currency: transaction?.currency ?? "",
   idCategory: transaction?.category.id ?? "",
-  merchant: transaction?.merchant ?? "",
+  idMerchant: transaction?.idMerchant ?? null,
   description: transaction?.description ?? "",
 });
 
@@ -30,7 +30,7 @@ export function changeKind(state, kind, categories) {
  * reported here; all other rules are checked on the server.
  */
 export function toTransactionInput(state, dateFormat) {
-  const { kind, date, idCategory, currency, merchant, description } = state;
+  const { kind, date, idCategory, idMerchant, currency, description } = state;
   const { type, isRefund } = KINDS[kind];
   const amount = parseAmount(state.amount);
   const issues = [
@@ -53,7 +53,7 @@ export function toTransactionInput(state, dateFormat) {
     amount,
     currency,
     idCategory,
-    merchant,
+    idMerchant,
     description,
   };
   return { input, issues };

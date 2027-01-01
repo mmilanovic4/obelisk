@@ -45,6 +45,7 @@ export function TransactionFilters({
   isFiltered,
   timezone,
   categories,
+  merchants,
   currencies,
   dateFormat,
 }) {
@@ -54,6 +55,7 @@ export function TransactionFilters({
     q: filters.q ?? "",
     kind: filters.kind ?? "",
     category: filters.category ?? "",
+    merchant: filters.merchant ?? "",
     currency: filters.currency ?? "",
     period: filters.period ?? (filters.from || filters.to ? CUSTOM : ""),
     from: filters.from ?? "",
@@ -85,10 +87,11 @@ export function TransactionFilters({
       className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3"
     >
       <Field className="max-sm:col-span-2">
-        <FieldLabel htmlFor="filter-q">Merchant or description</FieldLabel>
+        <FieldLabel htmlFor="filter-q">Search</FieldLabel>
         <Input
           id="filter-q"
           type="search"
+          placeholder="Merchant or description"
           maxLength={MAX_SEARCH_LENGTH}
           value={values.q}
           onChange={(event) => change("q")(event.target.value)}
@@ -125,6 +128,20 @@ export function TransactionFilters({
                 </NativeSelectOption>
               ))}
           </NativeSelectOptGroup>
+        ))}
+      </FilterSelect>
+      <FilterSelect
+        id="filter-merchant"
+        label="Merchant"
+        all="All merchants"
+        value={values.merchant}
+        onChange={change("merchant")}
+      >
+        {merchants.map(({ id, name, isArchived }) => (
+          <NativeSelectOption key={id} value={id}>
+            {name}
+            {isArchived && " (archived)"}
+          </NativeSelectOption>
         ))}
       </FilterSelect>
       <FilterSelect

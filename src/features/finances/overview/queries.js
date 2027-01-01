@@ -84,7 +84,7 @@ export async function listLargestExpenses(idUser, currency, range) {
       id: true,
       date: true,
       amount: true,
-      merchant: true,
+      merchant: { select: { name: true } },
       description: true,
       category: { select: { name: true, color: true } },
     },
@@ -92,12 +92,11 @@ export async function listLargestExpenses(idUser, currency, range) {
   return rows.map(toTransaction);
 }
 
-/** The expenses that have a merchant, the latest first. */
+/** The expenses that have a merchant. */
 export async function listPurchases(idUser, currency, range) {
   const rows = await db.financeTransaction.findMany({
-    where: { ...expensesIn(idUser, currency, range), merchant: { not: null } },
-    orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-    select: { merchant: true, amount: true },
+    where: { ...expensesIn(idUser, currency, range), idMerchant: { not: null } },
+    select: { merchant: { select: { id: true, name: true } }, amount: true },
   });
   return rows.map((row) => ({ ...row, amount: row.amount.toFixed(2) }));
 }

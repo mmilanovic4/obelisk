@@ -7,8 +7,8 @@ import { optional, optionalText, slugSchema } from "@/lib/validation";
 
 /*
  * The manual form and the JSON import share these rules. They differ only in how they
- * refer to the category and the type: the form uses ids and the values of the database,
- * the import slugs and words.
+ * refer to the category, the merchant and the type: the form uses ids and the values of
+ * the database, the import slugs, names and words.
  */
 
 const required = (message) => ({
@@ -32,7 +32,6 @@ const transactionFields = {
     CURRENCY_CODES,
     required(`Use one of the supported currencies: ${CURRENCY_CODES.join(", ")}.`),
   ),
-  merchant: optionalText(100),
   description: optionalText(500),
 };
 
@@ -48,6 +47,7 @@ export const transactionInputSchema = z
     type: z.enum(FinanceType),
     isRefund: z.boolean(),
     idCategory: z.uuid("Choose a category."),
+    idMerchant: z.uuid("Choose a merchant.").nullable(),
   })
   .refine((input) => !(input?.isRefund === true && input.type === "INCOME"), {
     ...REFUND,
@@ -65,6 +65,7 @@ export const importSchema = z.strictObject({
           type: z.enum(["income", "expense"], required('Use "income" or "expense".')),
           refund: optional(z.boolean("Use true or false, without quotes.")),
           category: z.string(required("Use the slug of a category.")).pipe(slugSchema),
+          merchant: optionalText(100),
         })
         .refine((row) => !(row?.refund === true && row.type === "income"), {
           ...REFUND,

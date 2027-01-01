@@ -122,30 +122,28 @@ test("the largest changes come first, in either direction", () => {
   ]);
 });
 
-test("merchants are counted whatever their capital letters", () => {
+test("merchants are counted by their id, from three purchases", () => {
+  const store = { id: "1", name: "Example Store" };
+  const cafe = { id: "2", name: "Café" };
+  const twice = { id: "3", name: "Twice" };
+  const sameName = { id: "4", name: "Café" };
   const purchase = (merchant, amount) => ({ merchant, amount });
-  assert.deepEqual(
-    rankMerchants([
-      purchase("Example Store", "1.10"),
-      purchase("Café", "9.00"),
-      purchase("EXAMPLE  store", "2.20"),
-      purchase("Cafe\u0301", "9.00"), // The same letter as two characters.
-      purchase("Twice", "500.00"),
-      purchase("example store", "3.30"),
-      purchase(null, "1.00"),
-      purchase("CAFÉ", "9.00"),
-      purchase("example store", "0.10"),
-      purchase(null, "1.00"),
-      purchase("Twice", "500.00"),
-      purchase(null, "1.00"),
-    ]),
-    [
-      { name: "Example Store", count: 4, amount: "6.70" },
-      { name: "Café", count: 3, amount: "27.00" },
-    ],
-  );
-  const twice = [purchase("Twice", "500.00"), purchase("Twice", "500.00")];
-  assert.deepEqual(rankMerchants(twice), []);
+  const purchases = [
+    purchase(store, "1.10"),
+    purchase(cafe, "9.00"),
+    purchase(store, "2.20"),
+    purchase(twice, "500.00"),
+    purchase(cafe, "9.00"),
+    purchase(sameName, "9.00"),
+    purchase(store, "3.30"),
+    purchase(cafe, "9.00"),
+    purchase(twice, "500.00"),
+    purchase(store, "0.10"),
+  ];
+  assert.deepEqual(rankMerchants(purchases), [
+    { ...store, count: 4, amount: "6.70" },
+    { ...cafe, count: 3, amount: "27.00" },
+  ]);
 });
 
 test("a month without transactions is unknown, not zero", () => {

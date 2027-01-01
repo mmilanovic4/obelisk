@@ -8,6 +8,7 @@ import {
   LibraryIcon,
   LogOutIcon,
   SettingsIcon,
+  StoreIcon,
   TagsIcon,
 } from "lucide-react";
 
@@ -51,6 +52,7 @@ const MODULES = [
       { href: "/finances/overview", label: "Overview", icon: LayoutDashboardIcon },
       { href: "/finances/transactions", label: "Transactions", icon: ArrowLeftRightIcon },
       { href: "/finances/categories", label: "Categories", icon: TagsIcon },
+      { href: "/finances/merchants", label: "Merchants", icon: StoreIcon },
     ],
   },
 ];

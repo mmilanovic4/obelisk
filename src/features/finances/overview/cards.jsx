@@ -203,8 +203,8 @@ export function MerchantsCard({ merchants, currency }) {
     >
       {merchants.length ? (
         <ol className="flex flex-col gap-2">
-          {merchants.map(({ name, count, amount }) => (
-            <li key={name} className="flex items-start justify-between gap-4">
+          {merchants.map(({ id, name, count, amount }) => (
+            <li key={id} className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="wrap-anywhere">{name}</p>
                 <p className="text-xs text-muted-foreground tabular-nums">

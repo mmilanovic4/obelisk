@@ -19,6 +19,7 @@ import { getTitle, TYPES } from "@/features/finances/config";
 import { CurrencySummary } from "@/features/finances/currency-summary";
 import { transactionsHref } from "@/features/finances/href";
 import { confirmImport, previewImport } from "@/features/finances/import/actions";
+import { merchantKey } from "@/features/finances/merchant";
 import { getTotalsByCurrency } from "@/features/finances/totals";
 import { SignedMoney } from "@/features/finances/transactions/transaction-table";
 import { sendTimezone } from "@/hooks/use-timezone";
@@ -300,6 +301,11 @@ function PreviewSection({ review, dateFormat, disabled, onSelect }) {
 
   const count = selected.filter(Boolean).length;
   const duplicateCount = transactions.filter(({ duplicate }) => duplicate).length;
+  // By key, because one merchant can be written in several ways.
+  const newMerchants = Map.groupBy(
+    transactions.filter(({ isNewMerchant }, index) => isNewMerchant && selected[index]),
+    ({ merchant }) => merchantKey(merchant),
+  );
   const totals = getTotalsByCurrency(
     transactions.filter((_, index) => selected[index]).map((row) => ({ ...row, count: 1 })),
   );
@@ -312,6 +318,12 @@ function PreviewSection({ review, dateFormat, disabled, onSelect }) {
           <p className="text-sm text-muted-foreground">
             {pluralize(duplicateCount, "possible duplicate")}. The ones that look like a
             saved transaction are left out unless you select them.
+          </p>
+        )}
+        {newMerchants.size > 0 && (
+          <p className="text-sm wrap-anywhere text-muted-foreground">
+            {pluralize(newMerchants.size, "new merchant")}:{" "}
+            {[...newMerchants.values()].map(([{ merchant }]) => merchant).join(", ")}
           </p>
         )}
       </div>

@@ -5,6 +5,11 @@ import { randomUUID } from "node:crypto";
 import { getCategoryOptions } from "@/features/finances/categories/queries";
 import { findDuplicates } from "@/features/finances/import/duplicates";
 import { describePath, parseImport } from "@/features/finances/import/parse";
+import { merchantKey } from "@/features/finances/merchant";
+import {
+  addMissingMerchants,
+  getMerchantsByKey,
+} from "@/features/finances/merchants/service";
 import { createTransactions } from "@/features/finances/transactions/service";
 import { toIsoDate } from "@/lib/datetime";
 import { db, TRANSACTION_OPTIONS } from "@/lib/db";
@@ -18,6 +23,8 @@ import { claimSubmission } from "@/lib/submission";
  *
  * - `action: "keep", id` for the category that already had the slug in the preview,
  * - `action: "map", id` or `action: "create", name` for a slug that no category had.
+ *
+ * A merchant needs no choice: a row gets the one with the same name, or a new one.
  *
  * Rows are identified by their index in the JSON.
  */
@@ -51,7 +58,7 @@ async function getDuplicates(tx, idUser, rows) {
       isRefund: true,
       amount: true,
       currency: true,
-      merchant: true,
+      merchant: { select: { name: true } },
     },
   });
   return findDuplicates(
@@ -60,6 +67,7 @@ async function getDuplicates(tx, idUser, rows) {
       ...row,
       date: toIsoDate(row.date),
       amount: row.amount.toFixed(2),
+      merchant: row.merchant?.name ?? null,
     })),
   );
 }
@@ -81,8 +89,9 @@ function findTypeIssues(rows, categories) {
 /** Validates and describes an import. It never writes anything. */
 export async function describeImport(idUser, text, today) {
   const rows = parseOrThrow(text);
-  const [categories, duplicates] = await Promise.all([
+  const [categories, merchants, duplicates] = await Promise.all([
     getCategoryOptions(idUser),
+    getMerchantsByKey(db, idUser),
     getDuplicates(db, idUser, rows),
   ]);
   const futureIssues = rows.flatMap(({ date }, index) =>
@@ -103,13 +112,21 @@ export async function describeImport(idUser, text, today) {
       type,
       id: ids.get(slug) ?? null,
     })),
-    transactions: rows.map((row, index) => ({ ...row, duplicate: duplicates[index] })),
+    transactions: rows.map((row, index) => {
+      const merchant = merchants.get(merchantKey(row.merchant));
+      return {
+        ...row,
+        merchant: merchant?.name ?? row.merchant,
+        isNewMerchant: !!row.merchant && !merchant,
+        duplicate: duplicates[index],
+      };
+    }),
   };
 }
 
-const categoriesChanged = () =>
+const optionsChanged = () =>
   new UserError(
-    "The categories have changed since the preview. Nothing was saved. Validate the JSON again.",
+    "The categories or merchants have changed since the preview. Nothing was saved. Validate the JSON again.",
   );
 
 /**
@@ -130,7 +147,7 @@ async function resolveCategories(tx, idUser, rows, resolutions) {
   for (const [slug, type] of types) {
     const resolution = chosen.get(slug);
     const expectedId = resolution?.action === "keep" ? resolution.id : undefined;
-    if (!resolution || existingIds.get(slug) !== expectedId) throw categoriesChanged();
+    if (!resolution || existingIds.get(slug) !== expectedId) throw optionsChanged();
     // The owner and type of a given id are checked together with the rows.
     const id = resolution.action === "create" ? randomUUID() : resolution.id;
     if (resolution.action === "create") {
@@ -144,7 +161,7 @@ async function resolveCategories(tx, idUser, rows, resolutions) {
 
 /**
  * Imports the rows of the confirmed text that are not `excluded`, together with new
- * categories, or nothing at all. `acknowledged` are the rows that the user imports
+ * categories and merchants, or nothing at all. `acknowledged` are the rows that the user imports
  * although the preview said that they are probably saved already. `alreadyImported` means
  * that an earlier request with the same id did it.
  */
@@ -182,13 +199,22 @@ export async function saveImport(idUser, input, today) {
         selected.map(({ row }) => row),
         resolutions,
       );
+      const merchants = await addMissingMerchants(
+        tx,
+        idUser,
+        selected.map(({ row }) => row.merchant),
+      );
       await createTransactions(
         tx,
         idUser,
-        selected.map(({ row: { category, ...row }, index }) => ({
+        selected.map(({ row: { category, merchant, ...row }, index }) => ({
           id: randomUUID(),
           path: `transactions.${index}.`,
-          input: { ...row, idCategory: ids.get(category) },
+          input: {
+            ...row,
+            idCategory: ids.get(category),
+            idMerchant: merchants.get(merchantKey(merchant))?.id ?? null,
+          },
         })),
         today,
       );
@@ -197,8 +223,8 @@ export async function saveImport(idUser, input, today) {
     return { count: selected.length, alreadyImported: !isNew };
   } catch (error) {
     if (error instanceof UserError && error.issues.length) refuse(error.issues, text);
-    // A category was created or deleted while this transaction was running.
-    if (isUniqueViolation(error) || isReferenceViolation(error)) throw categoriesChanged();
+    // A category or merchant was created or deleted while this transaction was running.
+    if (isUniqueViolation(error) || isReferenceViolation(error)) throw optionsChanged();
     throw error;
   }
 }

@@ -11,11 +11,15 @@ const MIGRATIONS = [
   "prisma/migrations/20270101180000_remove_food_delivery/migration.sql",
   "prisma/migrations/20270101190000_remove_freelance_side_projects/migration.sql",
 ];
+const MERCHANTS_MIGRATION =
+  "prisma/migrations/20270101200000_finance_merchants/migration.sql";
 
 let drop = async () => {};
 let db;
 let categories;
 let options;
+let merchants;
+let merchantOptions;
 let transactions;
 let queries;
 let imports;
@@ -29,6 +33,8 @@ before(async () => {
   ({ db } = await import("@/lib/db"));
   categories = await import("@/features/finances/categories/service");
   options = await import("@/features/finances/categories/queries");
+  merchants = await import("@/features/finances/merchants/service");
+  merchantOptions = await import("@/features/finances/merchants/queries");
   transactions = await import("@/features/finances/transactions/service");
   queries = await import("@/features/finances/transactions/queries");
   imports = await import("@/features/finances/import/service");
@@ -81,7 +87,7 @@ const input = (values) => ({
   amount: "10.00",
   currency: "RSD",
   idCategory: food,
-  merchant: null,
+  idMerchant: null,
   description: null,
   ...values,
 });
@@ -204,18 +210,81 @@ test("an unused category can be deleted, but only by its user", async () => {
   await assert.rejects(categories.deleteCategory(idUser, food), /no longer exists/);
 });
 
+test("merchants are unique whatever their capital letters and spaces", async () => {
+  const id = await merchants.createMerchant(idUser, { name: "Žito  Café" });
+  for (const name of ["ŽITO CAFÉ", " žito café ", "Žito Cafe\u0301"]) {
+    await assert.rejects(merchants.createMerchant(idUser, { name }), hasIssue("name"));
+  }
+  const other = await merchants.createMerchant(idUser, { name: "Zito Cafe" });
+  await assert.rejects(
+    merchants.renameMerchant(idUser, other, { name: "žito café" }),
+    hasIssue("name"),
+  );
+  await merchants.renameMerchant(idUser, id, { name: "ŽITO CAFÉ" });
+  await merchants.createMerchant(await addUser(), { name: "Žito Café" });
+  await assert.rejects(
+    db.financeMerchant.create({ data: { idUser, name: "  " } }),
+    /FinanceMerchant_name_check/,
+  );
+});
+
+test("a merchant can be renamed and archived while it is used", async () => {
+  const idMerchant = await merchants.createMerchant(idUser, { name: "Old" });
+  const id = await save({ idMerchant });
+  await merchants.renameMerchant(idUser, idMerchant, { name: "New" });
+  await merchants.setMerchantArchived(idUser, idMerchant, true);
+  const expected = { id: idMerchant, name: "New", isArchived: true };
+  assert.deepEqual(await merchantOptions.getMerchantOptions(idUser), [expected]);
+  assert.deepEqual(await merchantOptions.listMerchants(idUser), [
+    { ...expected, usageCount: 1 },
+  ]);
+  const saved = await queries.getTransaction(idUser, id);
+  assert.deepEqual([saved.merchant, saved.idMerchant], ["New", idMerchant]);
+  assert.equal(saved.revision, 1);
+
+  await assert.rejects(merchants.deleteMerchant(idUser, idMerchant), /Archive it instead/);
+  await merchants.setMerchantArchived(idUser, idMerchant, false);
+  await transactions.updateTransaction(idUser, id, 1, input(), TODAY);
+  assert.equal((await queries.getTransaction(idUser, id)).merchant, null);
+  await merchants.deleteMerchant(idUser, idMerchant);
+  assert.deepEqual(await merchantOptions.listMerchants(idUser), []);
+});
+
+test("merchants of other users cannot be used or changed", async () => {
+  const other = await addUser();
+  const foreign = await merchants.createMerchant(other, { name: "Shop" });
+  for (const idMerchant of [foreign, randomUUID()]) {
+    await assert.rejects(save({ idMerchant }), hasIssue("idMerchant"));
+    await assert.rejects(insert({ idMerchant }), { code: "P2003" });
+  }
+  const id = await save();
+  await assert.rejects(
+    transactions.updateTransaction(idUser, id, 1, input({ idMerchant: foreign }), TODAY),
+    hasIssue("idMerchant"),
+  );
+  for (const change of [
+    () => merchants.renameMerchant(idUser, foreign, { name: "Mine" }),
+    () => merchants.setMerchantArchived(idUser, foreign, true),
+    () => merchants.deleteMerchant(idUser, foreign),
+  ]) {
+    await assert.rejects(change(), /no longer exists/);
+  }
+  assert.deepEqual(await merchantOptions.listMerchants(idUser), []);
+});
+
 test("a saved transaction is read back exactly", async () => {
   const values = {
     amount: "999999999999.99",
-    merchant: "Example Store",
+    idMerchant: await merchants.createMerchant(idUser, { name: "Example Store" }),
     description: "Notes",
     isRefund: true,
   };
   const id = await save(values);
-  const { category, revision, ...saved } = await queries.getTransaction(idUser, id);
+  const { category, merchant, revision, ...saved } = await queries.getTransaction(idUser, id);
   const { idCategory, ...expected } = input(values);
   assert.deepEqual(saved, { id, ...expected });
   assert.equal(category.id, idCategory);
+  assert.equal(merchant, "Example Store");
   assert.equal(revision, 1);
 });
 
@@ -261,7 +330,8 @@ test("the category must exist, be the user's and have the same type", async () =
 });
 
 test("an edit replaces everything, but only the version it was based on", async () => {
-  const id = await save({ merchant: "Old" });
+  const idMerchant = await merchants.createMerchant(idUser, { name: "Old" });
+  const id = await save({ idMerchant });
   const income = input({ type: "INCOME", idCategory: salary, currency: "EUR" });
   await transactions.updateTransaction(idUser, id, 1, income, TODAY);
   const saved = await queries.getTransaction(idUser, id);
@@ -294,7 +364,8 @@ test("transactions of other users cannot be read or changed", async () => {
 });
 
 test("the list filters, and adds up every currency on its own", async () => {
-  await save({ amount: "0.10", merchant: "Corner Shop 100%" });
+  const idMerchant = await merchants.createMerchant(idUser, { name: "Corner Shop 100%" });
+  await save({ amount: "0.10", idMerchant });
   await save({ amount: "0.20", date: "2026-11-30", description: "corner table" });
   await save({ amount: "0.05", isRefund: true });
   await save({ amount: "50.00", currency: "EUR" });
@@ -328,6 +399,9 @@ test("the list filters, and adds up every currency on its own", async () => {
     [{ kind: "nonsense" }, 5],
     [{ category: "food" }, 4],
     [{ category: "missing" }, 0],
+    [{ merchant: idMerchant }, 1],
+    [{ merchant: randomUUID() }, 0],
+    [{ merchant: "Corner" }, 5],
     [{ currency: "EUR" }, 1],
     [{ currency: "eur'" }, 5],
     [{ q: "CORNER" }, 2],
@@ -426,6 +500,53 @@ test("an import saves all rows and creates its new categories", async () => {
     created.map(({ type }) => type),
     ["EXPENSE", "INCOME"],
   );
+});
+
+test("an import uses the merchants with the same name and adds the others once", async () => {
+  const known = await merchants.createMerchant(idUser, { name: "Example Store" });
+  await merchants.setMerchantArchived(idUser, known, true);
+  const rows = [
+    row({ amount: "1.00", merchant: "EXAMPLE  store" }),
+    row({ amount: "2.00", merchant: "Café" }),
+    row({ amount: "3.00", merchant: "CAFÉ" }),
+    row({ amount: "4.00" }),
+    row({ amount: "5.00", merchant: "Left out" }),
+  ];
+  const { transactions: described } = await preview(...rows);
+  assert.deepEqual(
+    described.map(({ merchant, isNewMerchant }) => [merchant, isNewMerchant]),
+    [
+      ["Example Store", false],
+      ["Café", true],
+      ["CAFÉ", true],
+      [null, false],
+      ["Left out", true],
+    ],
+  );
+  assert.equal((await merchantOptions.listMerchants(idUser)).length, 1);
+
+  const input = { ...(await getConfirmation(...rows)), excluded: [4] };
+  await Promise.all([confirm(input), confirm(input)]);
+  const saved = await merchantOptions.listMerchants(idUser);
+  assert.deepEqual(
+    saved.map(({ name, usageCount }) => [name, usageCount]),
+    [
+      ["Café", 2],
+      ["Example Store", 1],
+    ],
+  );
+  assert.equal(saved[1].id, known);
+});
+
+test("imports at the same time add a new merchant once", async () => {
+  const inputs = [
+    await getConfirmation(row({ amount: "1.00", merchant: "Shop" })),
+    await getConfirmation(row({ amount: "2.00", merchant: "SHOP" })),
+  ];
+  await Promise.all(inputs.map(confirm));
+  const [{ usageCount }, ...others] = await merchantOptions.listMerchants(idUser);
+  assert.equal(usageCount, 2);
+  assert.deepEqual(others, []);
 });
 
 test("confirming an import again adds nothing", async () => {
@@ -534,7 +655,10 @@ test("the preview refuses future dates and categories of the wrong type", async 
 test("an import is saved completely or not at all", async () => {
   const other = await addUser();
   const foreign = await addCategory("EXPENSE", "foreign", other);
-  const input = await getConfirmation(row(), row({ category: "new-one" }));
+  const input = await getConfirmation(
+    row({ merchant: "Shop" }),
+    row({ category: "new-one" }),
+  );
   for (const resolution of [
     { slug: "new-one", action: "map", id: salary },
     { slug: "new-one", action: "map", id: foreign },
@@ -548,9 +672,10 @@ test("an import is saved completely or not at all", async () => {
   }
   await assert.rejects(
     imports.saveImport(idUser, input, "2026-12-04"),
-    hasIssue("Transaction 1 › date"),
+    hasIssue("Transaction 1 (Shop) › date"),
   );
   assert.equal(await countSaved(), 0);
+  assert.deepEqual(await merchantOptions.listMerchants(idUser), []);
   assert.equal(await db.financeCategory.count({ where: { idUser } }), 2);
   // Nothing of the failed attempts is in the way of a correct one.
   assert.equal((await confirm(input)).count, 2);
@@ -559,12 +684,12 @@ test("an import is saved completely or not at all", async () => {
 test("an import is refused when its categories changed since the preview", async () => {
   const unknown = await getConfirmation(row({ category: "new-one" }));
   await addCategory("EXPENSE", "new-one");
-  await assert.rejects(confirm(unknown), /categories have changed/);
+  await assert.rejects(confirm(unknown), /have changed since the preview/);
 
   const known = await getConfirmation(row());
   await categories.deleteCategory(idUser, food);
-  await assert.rejects(confirm(known), /categories have changed/);
-  await assert.rejects(confirm({ ...known, resolutions: [] }), /categories have changed/);
+  await assert.rejects(confirm(known), /have changed since the preview/);
+  await assert.rejects(confirm({ ...known, resolutions: [] }), /have changed since the preview/);
   assert.equal(await countSaved(), 0);
 });
 
@@ -576,12 +701,13 @@ test("a known archived category can still be imported into", async () => {
 test("the overview keeps to one user, currency and range", async () => {
   assert.deepEqual(await overview.getHistory(idUser), { currencies: [], firstDate: null });
   const december = { from: "2026-12-01", to: "2026-12-31" };
-  const largest = await save({ amount: "300.00", date: "2026-12-01", merchant: "Shop" });
+  const idMerchant = await merchants.createMerchant(idUser, { name: "Shop" });
+  const largest = await save({ amount: "300.00", date: "2026-12-01", idMerchant });
   await save({ amount: "20.00", date: "2026-12-29" });
-  await save({ amount: "50.00", isRefund: true, merchant: "Shop" });
+  await save({ amount: "50.00", isRefund: true, idMerchant });
   await save({ amount: "900.00", type: "INCOME", idCategory: salary });
-  await save({ amount: "999.00", currency: "EUR", date: "2026-12-02", merchant: "Shop" });
-  await save({ amount: "999.00", date: "2026-11-30", merchant: "Shop" });
+  await save({ amount: "999.00", currency: "EUR", date: "2026-12-02", idMerchant });
+  await save({ amount: "999.00", date: "2026-11-30", idMerchant });
   const other = await addUser();
   const idCategory = await addCategory("EXPENSE", "food", other);
   await save({ amount: "999.00", idCategory, currency: "EUR" }, other);
@@ -621,21 +747,23 @@ test("the overview keeps to one user, currency and range", async () => {
   );
   assert.equal(expenses[0].id, largest);
   assert.deepEqual(await overview.listPurchases(idUser, "RSD", december), [
-    { merchant: "Shop", amount: "300.00" },
+    { merchant: { id: idMerchant, name: "Shop" }, amount: "300.00" },
   ]);
 });
 
+async function migrate(path) {
+  const sql = await readFile(path, "utf8");
+  // The driver sends one statement at a time, which a DO block is.
+  const body = sql.replaceAll(/^(BEGIN|COMMIT);$/gm, "");
+  await db.$executeRawUnsafe(`DO $migration$ BEGIN ${body} END $migration$`);
+}
+
 test("the migrations give existing accounts the initial categories", async () => {
   const users = await db.user.findMany({ orderBy: { id: "asc" } });
-  await db.$executeRaw`DROP TABLE "FinanceTransaction", "FinanceCategory"`;
+  await db.$executeRaw`DROP TABLE "FinanceTransaction", "FinanceMerchant", "FinanceCategory"`;
   await db.$executeRaw`DROP TYPE "FinanceType"`;
 
-  for (const migration of MIGRATIONS) {
-    const sql = await readFile(migration, "utf8");
-    // The driver sends one statement at a time, which a DO block is.
-    const body = sql.replaceAll(/^(BEGIN|COMMIT);$/gm, "");
-    await db.$executeRawUnsafe(`DO $migration$ BEGIN ${body} END $migration$`);
-  }
+  for (const migration of MIGRATIONS) await migrate(migration);
 
   const bySlug = (a, b) => (a.slug < b.slug ? -1 : 1);
   for (const { id } of users) {
@@ -646,4 +774,40 @@ test("the migrations give existing accounts the initial categories", async () =>
     assert.deepEqual(categories.toSorted(bySlug), INITIAL_CATEGORIES.toSorted(bySlug));
   }
   assert.deepEqual(await db.user.findMany({ orderBy: { id: "asc" } }), users);
+
+  // Merchants were text until the next migration.
+  const other = users.find(({ id }) => id !== idUser).id;
+  const add = (owner, date, merchant) => db.$executeRaw`
+    INSERT INTO "FinanceTransaction"
+      ("id", "idUser", "idCategory", "type", "date", "amount", "currency", "merchant", "updatedAt")
+    SELECT gen_random_uuid(), "idUser", "id", "type", ${date}::date, 1, 'RSD', ${merchant}, now()
+    FROM "FinanceCategory" WHERE "idUser" = ${owner}::uuid AND "slug" = 'other'`;
+  await add(idUser, "2026-12-01", "ŽITO  store ");
+  await add(idUser, "2026-12-03", " Žito Store");
+  await add(idUser, "2026-12-02", "žito store");
+  await add(idUser, "2026-12-04", "Žito Store 2");
+  await add(idUser, "2026-12-05", null);
+  await add(idUser, "2026-12-06", " ");
+  await add(other, "2026-12-07", "Žito Store");
+  const read = () => db.$queryRaw`
+    SELECT "id", "idCategory", "date", "amount", "currency", "merchant", "revision",
+      "createdAt", "updatedAt" FROM "FinanceTransaction" ORDER BY "date"`;
+  const before = await read();
+  await migrate(MERCHANTS_MIGRATION);
+  assert.deepEqual(await read(), before);
+  const linked = await db.financeTransaction.findMany({
+    orderBy: { date: "asc" },
+    select: { merchant: { select: { name: true, idUser: true } } },
+  });
+  const store = { name: "Žito Store", idUser };
+  assert.deepEqual(
+    linked.map(({ merchant }) => merchant),
+    [
+      ...[store, store, store],
+      { ...store, name: "Žito Store 2" },
+      ...[null, null],
+      { ...store, idUser: other },
+    ],
+  );
+  assert.equal(await db.financeMerchant.count(), 3);
 });

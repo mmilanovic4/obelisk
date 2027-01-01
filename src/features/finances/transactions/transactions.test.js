@@ -18,7 +18,7 @@ const input = (values) => ({
   amount: "1890.50",
   currency: "RSD",
   idCategory,
-  merchant: "",
+  idMerchant: null,
   description: "",
   ...values,
 });
@@ -29,13 +29,13 @@ const issuePaths = (values) =>
     .error?.issues.map((issue) => issue.path.join("."));
 
 test("a valid transaction is normalized", () => {
-  const values = { amount: "7.5", merchant: "  Example Store " };
+  const values = { amount: "7.5", description: "  Weekly shopping " };
   assert.deepEqual(transactionInputSchema.parse(input(values)), {
     ...input(),
     amount: "7.50",
-    merchant: "Example Store",
-    description: null,
+    description: "Weekly shopping",
   });
+  assert.equal(transactionInputSchema.parse(input({ description: " " })).description, null);
 });
 
 test("invalid values are refused and never corrected", () => {
@@ -46,8 +46,8 @@ test("invalid values are refused and never corrected", () => {
     type: [undefined, "REFUND", "TRANSFER", "expense"],
     isRefund: [undefined, "true", null],
     idCategory: [undefined, "", "groceries"],
-    merchant: ["a".repeat(101), "\u0000", 5],
-    description: ["a".repeat(501)],
+    idMerchant: [undefined, "", "Example Store"],
+    description: ["a".repeat(501), "\u0000", 5],
   };
   for (const [field, values] of Object.entries(invalid)) {
     for (const value of values) {

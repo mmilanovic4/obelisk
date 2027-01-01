@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { KINDS } from "@/features/finances/config";
 import { CURRENCIES, CURRENCY_CODES } from "@/features/finances/currencies";
 import { transactionHref, transactionsHref } from "@/features/finances/href";
+import { MerchantCombobox } from "@/features/finances/merchants/merchant-combobox";
 import { createTransaction, editTransaction } from "@/features/finances/transactions/actions";
 import {
   changeKind,
@@ -32,6 +33,7 @@ import { callAction } from "@/lib/call-action";
 export function TransactionForm({
   transaction: initialTransaction,
   categories,
+  merchants,
   dateFormat: initialDateFormat,
 }) {
   const router = useRouter();
@@ -176,14 +178,16 @@ export function TransactionForm({
             </NativeSelect>
           )}
         </FormField>
-        <TextField
-          path="merchant"
-          label={state.kind === "income" ? "Payer" : "Merchant"}
-          optional
-          maxLength={100}
-          value={state.merchant}
-          onChange={(merchant) => update({ merchant })}
-        />
+        <FormField path="idMerchant" label="Merchant" optional>
+          {(control) => (
+            <MerchantCombobox
+              {...control}
+              merchants={merchants}
+              value={state.idMerchant}
+              onChange={(idMerchant) => update({ idMerchant })}
+            />
+          )}
+        </FormField>
         <FormField path="description" label="Description" optional span="full">
           {(control) => (
             <Textarea
