@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { sumKnown } from "@/features/fitness/activities/totals";
-import { formatShare, rankSports } from "@/features/fitness/overview/sport-hours";
+import { rankSports } from "@/features/fitness/overview/sport-hours";
+import { formatShare } from "@/lib/format-total";
 
 const sport = (name, ...durations) => ({
   name,

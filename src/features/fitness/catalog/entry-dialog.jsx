@@ -9,7 +9,7 @@ import { FormDialog } from "@/components/form-dialog";
 import { FieldLegend } from "@/components/ui/field";
 import { saveCatalogEntry } from "@/features/fitness/catalog/actions";
 import { CATALOG } from "@/features/fitness/catalog/config";
-import { DEFAULT_COLOR, PRESET_COLORS } from "@/features/fitness/colors";
+import { DEFAULT_COLOR, PRESET_COLORS } from "@/lib/color-presets";
 import { LabelBadge } from "@/features/fitness/label-badge";
 import { SportIcon } from "@/features/fitness/sport-icon";
 import { callAction } from "@/lib/call-action";

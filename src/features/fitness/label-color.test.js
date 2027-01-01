@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { DEFAULT_COLOR, PRESET_COLORS } from "@/features/fitness/colors";
+import { DEFAULT_COLOR, PRESET_COLORS } from "@/lib/color-presets";
 import { labelTextColor, TINT } from "@/features/fitness/label-color";
 import { INITIAL_LABELS } from "@/features/fitness/labels";
 import { contrast, mix } from "@/lib/color";

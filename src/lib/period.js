@@ -5,11 +5,11 @@
  */
 
 /** The timezone from the cookie, or UTC until the browser has sent a valid one. */
-export function readTimezone(value) {
+export function readTimezone(value, fallback = "UTC") {
   try {
-    return Temporal.Now.zonedDateTimeISO(value ?? "UTC").timeZoneId;
+    return Temporal.Now.zonedDateTimeISO(value ?? fallback).timeZoneId;
   } catch {
-    return "UTC";
+    return fallback;
   }
 }
 
@@ -18,6 +18,14 @@ const toPlainToday = (timezone, now) => now.toZonedDateTimeISO(timezone).toPlain
 /** The date it is now, where the user is. */
 export const getToday = (timezone, now = Temporal.Now.instant()) =>
   toPlainToday(timezone, now).toString();
+
+/**
+ * The latest date that is not in the future for the user, by the timezone from the cookie.
+ * If that is missing or unknown here, it is the latest date that has begun anywhere on
+ * Earth (UTC+14), so that today is never refused.
+ */
+export const getLatestDate = (value, now = Temporal.Now.instant()) =>
+  getToday(readTimezone(value, "Etc/GMT-14"), now);
 
 /** The first and last date of the whole period. Weeks start on Monday. */
 export function resolvePeriod(period, timezone, now = Temporal.Now.instant()) {

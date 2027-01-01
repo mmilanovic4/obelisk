@@ -1,8 +1,8 @@
 "use client";
 
 import { SegmentedNav } from "@/components/segmented-nav";
-import { PERIODS } from "@/features/fitness/activities/config";
-import { sendTimezone, useTimezone } from "@/features/fitness/activities/use-timezone";
+import { PERIODS } from "@/lib/period-config";
+import { sendTimezone, useTimezone } from "@/hooks/use-timezone";
 import { exerciseHref } from "@/features/fitness/exercises/href";
 
 const ITEMS = [[undefined, "All time"], ...Object.entries(PERIODS)];

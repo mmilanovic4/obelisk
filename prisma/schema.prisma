@@ -40,6 +40,9 @@ model User {
   labels      Label[]
   activities  Activity[]
   submissions Submission[]
+
+  financeCategories   FinanceCategory[]
+  financeTransactions FinanceTransaction[]
 }
 
 model Session {
@@ -358,9 +361,13 @@ model ActivityLabel {
   @@index([idLabel])
 }
 
-/// A completed "new activity" form or import, written in the same transaction as
-/// its activities. It outlives them, so a repeated request is recognised even
-/// after the activities were edited or deleted.
+// ---------------------------------------------------------------------------
+// Submissions
+// ---------------------------------------------------------------------------
+
+/// A completed "new activity" or "new transaction" form or an import, written in
+/// the same database transaction as what it adds. It outlives that, so a repeated
+/// request is recognised even after the added entries were edited or deleted.
 model Submission {
   /// Chosen by the browser when the form or the import preview opens.
   id          String   @db.Uuid
@@ -371,4 +378,72 @@ model Submission {
   user User @relation(fields: [idUser], references: [id], onDelete: Restrict)
 
   @@id([idUser, id])
+}
+
+// ---------------------------------------------------------------------------
+// Finances
+//
+// Every amount keeps its original currency. Amounts of different currencies are
+// never added up or converted.
+//
+// The migration adds CHECK constraints for amounts, currencies, refunds and
+// dates, which Prisma cannot express here. They also hold for rows that are
+// written directly to the database.
+// ---------------------------------------------------------------------------
+
+enum FinanceType {
+  INCOME
+  EXPENSE
+}
+
+model FinanceCategory {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  idUser     String      @db.Uuid
+  /// Cannot change while a transaction uses the category.
+  type       FinanceType
+  name       String
+  /// The stable reference used by JSON imports. Shared by both types.
+  slug       String
+  /// As chosen, in the form #RRGGBB. A migration adds a CHECK constraint for it.
+  color      String      @default("#64748B")
+  /// An archived category is no longer offered, but its transactions keep it.
+  archivedAt DateTime?   @db.Timestamptz(3)
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @db.Timestamptz(3)
+
+  user         User                 @relation(fields: [idUser], references: [id], onDelete: Restrict)
+  transactions FinanceTransaction[]
+
+  @@unique([idUser, slug])
+  @@unique([id, type, idUser])
+}
+
+model FinanceTransaction {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  idUser      String      @db.Uuid
+  idCategory  String      @db.Uuid
+  type        FinanceType
+  /// Money back for an expense. It reduces the spending of the month in which it
+  /// was received and is never income.
+  isRefund    Boolean     @default(false)
+  /// Local calendar date of the payment.
+  date        DateTime    @db.Date
+  /// Always positive. `type` and `isRefund` tell the direction.
+  amount      Decimal     @db.Decimal(14, 2)
+  /// ISO 4217 code of the original currency.
+  currency    String
+  merchant    String?
+  description String?
+  /// Increases with every edit, so that an edit of an older version is refused.
+  revision    Int         @default(1)
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
+
+  user     User            @relation(fields: [idUser], references: [id], onDelete: Restrict)
+  /// Includes the type, so an income cannot be in an expense category. With a
+  /// cascading update, changing the type of a category would change its past.
+  category FinanceCategory @relation(fields: [idCategory, type, idUser], references: [id, type, idUser], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([idUser, date(sort: Desc)])
+  @@index([idCategory])
 }

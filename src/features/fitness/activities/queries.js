@@ -2,7 +2,6 @@ import "server-only";
 
 import { z } from "zod";
 
-import { MAX_SEARCH_LENGTH, PERIODS } from "@/features/fitness/activities/config";
 import { elapsedSeconds } from "@/features/fitness/activities/elapsed";
 import { toLocalTime, toOtherDate } from "@/features/fitness/activities/resolve";
 import {
@@ -11,46 +10,32 @@ import {
   paginateDays,
   sumKnown,
 } from "@/features/fitness/activities/totals";
+import { toIsoDate } from "@/lib/datetime";
 import { db } from "@/lib/db";
-import { storableText } from "@/lib/validation";
+import { escapeLike } from "@/lib/search";
+import {
+  dateParam,
+  monthParam,
+  pageParam,
+  periodParam,
+  searchParam,
+  textParam,
+} from "@/lib/url-params";
 
 export const PAGE_SIZE = 25;
 
-const single = storableText().trim().max(100).optional().catch(undefined);
-const isoDate = z.iso
-  .date()
-  // PostgreSQL has no year 0, and the date fields start here too.
-  .refine((date) => date >= "1900")
-  .optional()
-  .catch(undefined);
-
-/** Cuts off a long search, but never in the middle of a character such as an emoji. */
-function truncateSearch(text) {
-  const isSplit = text.codePointAt(MAX_SEARCH_LENGTH - 1) > 0xffff;
-  return text.slice(0, MAX_SEARCH_LENGTH - (isSplit ? 1 : 0));
-}
-
 /** Everything that an address can contain. Anything malformed is ignored. */
 export const urlSchema = z.object({
-  q: z
-    .string()
-    .transform(truncateSearch)
-    .pipe(storableText().trim())
-    .optional()
-    .catch(undefined),
-  sport: single,
-  label: single,
-  period: z.enum(Object.keys(PERIODS)).optional().catch(undefined),
-  from: isoDate,
-  to: isoDate,
-  month: z
-    .string()
-    .regex(/^(19|[2-9]\d)\d\d-(0[1-9]|1[0-2])$/)
-    .optional()
-    .catch(undefined),
-  day: isoDate,
+  q: searchParam,
+  sport: textParam,
+  label: textParam,
+  period: periodParam,
+  from: dateParam,
+  to: dateParam,
+  month: monthParam,
+  day: dateParam,
   view: z.enum(["days", "calendar"]).optional().catch(undefined),
-  page: z.coerce.number().int().min(1).max(100_000).catch(1),
+  page: pageParam,
 });
 
 /** Reads filters from the URL and ignores anything malformed. */
@@ -63,11 +48,6 @@ export const activityFiltersSchema = urlSchema.transform(
     ...(!filters.day && { month }),
   }),
 );
-
-export const toIsoDate = (date) => date.toISOString().slice(0, 10);
-
-/** Prisma passes these on to LIKE, where they would match any text. */
-export const escapeLike = (text) => text.replace(/[\\%_]/g, "\\$&");
 
 function toWhere(idUser, { q, sport, label, from, to }) {
   const contains = { contains: q && escapeLike(q), mode: "insensitive" };

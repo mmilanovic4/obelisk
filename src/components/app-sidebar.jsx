@@ -2,11 +2,13 @@
 
 import {
   ActivityIcon,
+  ArrowLeftRightIcon,
   DumbbellIcon,
   LayoutDashboardIcon,
   LibraryIcon,
   LogOutIcon,
   SettingsIcon,
+  TagsIcon,
 } from "lucide-react";
 
 import Link from "next/link";
@@ -33,11 +35,24 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { authClient } from "@/lib/auth-client";
 import { HOME_PATH } from "@/lib/href";
 
-const FITNESS_LINKS = [
-  { href: "/fitness/overview", label: "Overview", icon: LayoutDashboardIcon },
-  { href: "/fitness/activities", label: "Activities", icon: ActivityIcon },
-  { href: "/fitness/exercises", label: "Exercises", icon: DumbbellIcon },
-  { href: "/fitness/catalog", label: "Catalog", icon: LibraryIcon },
+const MODULES = [
+  {
+    label: "Fitness",
+    links: [
+      { href: "/fitness/overview", label: "Overview", icon: LayoutDashboardIcon },
+      { href: "/fitness/activities", label: "Activities", icon: ActivityIcon },
+      { href: "/fitness/exercises", label: "Exercises", icon: DumbbellIcon },
+      { href: "/fitness/catalog", label: "Catalog", icon: LibraryIcon },
+    ],
+  },
+  {
+    label: "Finances",
+    links: [
+      { href: "/finances/overview", label: "Overview", icon: LayoutDashboardIcon },
+      { href: "/finances/transactions", label: "Transactions", icon: ArrowLeftRightIcon },
+      { href: "/finances/categories", label: "Categories", icon: TagsIcon },
+    ],
+  },
 ];
 
 const SETTINGS_LINK = {
@@ -106,16 +121,18 @@ export function AppSidebar({ userName, initials }) {
         </Link>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Fitness</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {FITNESS_LINKS.map((link) => (
-                <NavLink key={link.href} {...link} />
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {MODULES.map(({ label, links }) => (
+          <SidebarGroup key={label}>
+            <SidebarGroupLabel>{label}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {links.map((link) => (
+                  <NavLink key={link.href} {...link} />
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>

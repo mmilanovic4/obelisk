@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 
 import { PageHeader } from "@/components/page-header";
-import { TIMEZONE_COOKIE } from "@/features/fitness/activities/config";
-import { getToday, readTimezone } from "@/features/fitness/activities/period";
+import { TIMEZONE_COOKIE } from "@/lib/period-config";
+import { getToday, readTimezone } from "@/lib/period";
 import { ActivityHeatmap } from "@/features/fitness/overview/activity-heatmap";
 import { getConsistency, resolveYear } from "@/features/fitness/overview/consistency";
 import { ConsistencyStats } from "@/features/fitness/overview/consistency-stats";

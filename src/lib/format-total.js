@@ -15,6 +15,14 @@ export const formatCount = (value) => number.format(value);
 export const formatDays = (value) =>
   `${formatCount(value)} ${value === 1 ? "day" : "days"}`;
 
+/** 0.624 becomes "62%". Only a whole is 100%, and only nothing is 0%. */
+export function formatShare(share) {
+  const percent = Math.round(share * 100);
+  if (percent === 0 && share > 0) return "<1%";
+  if (percent === 100 && share < 1) return ">99%";
+  return `${percent}%`;
+}
+
 /** 37530 becomes "10h 25m". Seconds are left out, not rounded. */
 export function formatTotalDuration(seconds) {
   if (seconds > 0 && seconds < 60) return "<1m";

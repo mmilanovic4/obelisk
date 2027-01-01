@@ -1,6 +1,6 @@
-import { formatShare, rankSports } from "@/features/fitness/overview/sport-hours";
+import { rankSports } from "@/features/fitness/overview/sport-hours";
 import { SportBar, SportIcon } from "@/features/fitness/sport-icon";
-import { formatCount, formatTotalDuration } from "@/lib/format-total";
+import { formatCount, formatShare, formatTotalDuration } from "@/lib/format-total";
 
 /** On a narrow screen the bar has a line of its own below the texts. */
 function SportRow({ sport }) {

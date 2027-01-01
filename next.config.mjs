@@ -5,6 +5,8 @@ const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
   env: { BUILD_VERSION: process.env.BUILD_VERSION }, // Becomes part of the code.
+  // `next dev` would print what is saved or imported, which is personal data.
+  logging: { serverFunctions: false },
   experimental: {
     // See MAX_IMPORT_BYTES for how this follows from the size of an import.
     serverActions: { bodySizeLimit: "2mb" },

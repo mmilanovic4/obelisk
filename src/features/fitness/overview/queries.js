@@ -2,8 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
-import { toIsoDate } from "@/features/fitness/activities/queries";
 import { sumKnown } from "@/features/fitness/activities/totals";
+import { toIsoDate } from "@/lib/datetime";
 import { db } from "@/lib/db";
 
 /** Anything malformed is ignored. */

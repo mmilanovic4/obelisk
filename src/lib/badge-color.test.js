@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { DEFAULT_COLOR } from "@/features/fitness/colors";
-import { badgeColor } from "@/features/fitness/sport-color";
+import { DEFAULT_COLOR } from "@/lib/color-presets";
+import { badgeColor } from "@/lib/badge-color";
 import { INITIAL_SPORTS } from "@/features/fitness/sports";
 import { contrast } from "@/lib/color";
 

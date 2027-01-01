@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { TIMEZONE_COOKIE } from "@/features/fitness/activities/config";
+import { TIMEZONE_COOKIE } from "@/lib/period-config";
 
 /** Tells the server which day it is here. Returns the timezone. */
 export function sendTimezone() {

@@ -7,7 +7,7 @@ import { useFormStatus } from "react-dom";
 import { PendingButton } from "@/components/pending-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MAX_SEARCH_LENGTH } from "@/features/fitness/activities/config";
+import { MAX_SEARCH_LENGTH } from "@/lib/search";
 import { exercisesHref } from "@/features/fitness/exercises/href";
 
 function SubmitButton() {

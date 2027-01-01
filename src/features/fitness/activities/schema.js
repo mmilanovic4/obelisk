@@ -1,23 +1,13 @@
 import { z } from "zod";
 
 import { roundCanonical } from "@/lib/units";
-import { slugSchema, storableText } from "@/lib/validation";
+import { optional, optionalText, slugSchema } from "@/lib/validation";
 
 /*
  * The manual form and the JSON import share these rules. They differ only in
  * how they reference catalog entries: the form uses ids, the import uses slugs.
  * Measurements are always canonical: kg, m, s, bpm, kcal.
  */
-
-const optional = (schema) => schema.nullable().default(null);
-
-const text = (max) =>
-  optional(
-    storableText()
-      .trim()
-      .max(max)
-      .transform((value) => value || null),
-  );
 
 const list = (item, max) =>
   z
@@ -80,12 +70,12 @@ const recordingFields = {
 };
 
 const exerciseFields = {
-  notes: text(2000),
+  notes: optionalText(2000),
   sets: list(setSchema, 100),
 };
 
 const activityFields = {
-  name: text(120),
+  name: optionalText(120),
   date: z.iso
     .date("Use a real date formatted as YYYY-MM-DD.")
     .refine((value) => value >= "1900-01-01", "The date is too far in the past."),
@@ -102,7 +92,7 @@ const activityFields = {
       .max(10_000_000)
       .transform((value) => roundCanonical("distance", value)),
   ),
-  notes: text(10_000),
+  notes: optionalText(10_000),
 };
 
 const MAX_LABELS = 20;
