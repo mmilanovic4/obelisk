@@ -9,10 +9,13 @@
 Obelisk is built for one user who would rather not type everything in. I host mine on
 [Neon](https://neon.com) and let ChatGPT and Claude fill it in through Neon's MCP server.
 Without MCP, any assistant can write the data as JSON, ready to be pasted into the import
-page. Entering it by hand works as well.
+page. Entering it by hand works as well. Sign-in uses passkeys only.
 
-Fitness is the first module: activities, streaks, totals, exercise history and personal
-records. Sign-in uses passkeys only.
+## Modules
+
+- **Fitness:** activities, streaks, totals, exercise history and personal records.
+- **Finances:** income, expenses and refunds by category and merchant, with monthly
+  overviews. Every currency is kept separate.
 
 ## Stack
 
