@@ -6,7 +6,10 @@ import { after, before, beforeEach, test } from "node:test";
 import { INITIAL_CATEGORIES } from "@/features/finances/categories/initial";
 import { createTestDatabase } from "@/lib/test-database";
 
-const MIGRATION = "prisma/migrations/20270101170000_finances/migration.sql";
+const MIGRATIONS = [
+  "prisma/migrations/20270101170000_finances/migration.sql",
+  "prisma/migrations/20270101180000_remove_food_delivery/migration.sql",
+];
 
 let drop = async () => {};
 let db;
@@ -621,15 +624,17 @@ test("the overview keeps to one user, currency and range", async () => {
   ]);
 });
 
-test("the migration gives existing accounts the initial categories", async () => {
+test("the migrations give existing accounts the initial categories", async () => {
   const users = await db.user.findMany({ orderBy: { id: "asc" } });
   await db.$executeRaw`DROP TABLE "FinanceTransaction", "FinanceCategory"`;
   await db.$executeRaw`DROP TYPE "FinanceType"`;
 
-  const sql = await readFile(MIGRATION, "utf8");
-  // The driver sends one statement at a time, which a DO block is.
-  const body = sql.replaceAll(/^(BEGIN|COMMIT);$/gm, "");
-  await db.$executeRawUnsafe(`DO $migration$ BEGIN ${body} END $migration$`);
+  for (const migration of MIGRATIONS) {
+    const sql = await readFile(migration, "utf8");
+    // The driver sends one statement at a time, which a DO block is.
+    const body = sql.replaceAll(/^(BEGIN|COMMIT);$/gm, "");
+    await db.$executeRawUnsafe(`DO $migration$ BEGIN ${body} END $migration$`);
+  }
 
   const bySlug = (a, b) => (a.slug < b.slug ? -1 : 1);
   for (const { id } of users) {

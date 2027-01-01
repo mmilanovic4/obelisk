@@ -1,12 +1,11 @@
 /**
- * The categories a new account starts with. From then on they are ordinary ones. A
- * migration added the same ones to the accounts that existed before.
+ * The categories a new account starts with. From then on they are ordinary ones.
+ * Migrations gave the same ones to the accounts that existed before.
  */
 export const INITIAL_CATEGORIES = [
   { type: "EXPENSE", name: "Essentials", slug: "essentials", color: "#3B82F6" },
   { type: "EXPENSE", name: "Groceries", slug: "groceries", color: "#22C55E" },
   { type: "EXPENSE", name: "Food & Drinks", slug: "food-drinks", color: "#F59E0B" },
-  { type: "EXPENSE", name: "Food Delivery", slug: "food-delivery", color: "#F97316" },
   { type: "EXPENSE", name: "Transportation", slug: "transportation", color: "#06B6D4" },
   { type: "EXPENSE", name: "Shopping", slug: "shopping", color: "#EC4899" },
   { type: "EXPENSE", name: "Health & Fitness", slug: "health-fitness", color: "#EF4444" },
